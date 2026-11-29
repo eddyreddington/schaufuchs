@@ -2,7 +2,7 @@
  * Hallenplan – fester Plan: was beim Festschreiben gilt (`festGeometrie`), Festschreiben des gerechneten Plans,
  * Belegung eines Käfigblocks und die Rechnung mit festem Plan (`planeFest`: Plätze bleiben, Nachmeldungen in freie Plätze).
  */
-import { eigeneKaefigarten, istEigeneKaefigart, kaefigMass, type KaefigMass, type KaefigMasse, type KaefigTyp } from "./kaefige";
+import { eigeneKaefigarten, istEigeneKaefigart, kaefigMass, kaefigPasst, type KaefigMass, type KaefigMasse, type KaefigTyp } from "./kaefige";
 import { blickTausch, ueberlappt } from "./hallenplan-rechtecke";
 import { abziehen, hinterStuecken, LEER, teilStueckeFest } from "./hallenplan-intern";
 import { planeImReihensystem } from "./hallenplan-reihen";
@@ -97,7 +97,9 @@ export function planeFest(halle: Halle, fest: FesterPlan, tiere: PlanTier[], mas
   // immer: sitzt dort (wieder) ein Tier, etwa nach einem zurückgenommenen Storno, gilt die Entfernung nicht.
   const weg = halle.entfernt ?? [];
   const nah = (a: number, b: number) => Math.abs(a - b) < 0.5;
-  const belegt = (pl: FesterPlan["reihen"][number]["plaetze"][number]) => pl.tierId != null && offen.get(pl.tierId)?.typ === pl.typ;
+  // Ein Tier behält seinen Platz, solange er passt: gleiche Art oder von Hand in einen größeren gesetzt (`kaefigPasst`).
+  const passtAuf = (t: PlanTier | undefined, pl: { typ: KaefigTyp }) => !!t && kaefigPasst(t.typ, pl.typ, masse);
+  const belegt = (pl: FesterPlan["reihen"][number]["plaetze"][number]) => pl.tierId != null && passtAuf(offen.get(pl.tierId), pl);
   const gefiltert = fest.reihen.map((r) => {
     if (!weg.some((e) => e.reihe === r.nr)) return r;
     const auf = (p: { y: number; laenge: number }) => (pl: { y: number }) => pl.y >= p.y - 0.5 && pl.y < p.y + p.laenge - 0.5;
@@ -111,7 +113,7 @@ export function planeFest(halle: Halle, fest: FesterPlan, tiere: PlanTier[], mas
     platten: [...r.platten],
     plaetze: r.plaetze.map((pl): Platz => {
       const t = pl.tierId != null ? offen.get(pl.tierId) : undefined;
-      if (t && t.typ === pl.typ) {
+      if (t && passtAuf(t, pl)) {
         offen.delete(t.id);
         return { ...pl, tier: t };
       }
@@ -265,7 +267,7 @@ export function planeFest(halle: Halle, fest: FesterPlan, tiere: PlanTier[], mas
       drehpunkt: { x: 0, y: 0 },
       // Belegung je Platte nach Storno und Nachmeldungen neu zählen.
       platten: r.platten.map((pl) => ({ ...pl, belegt: r.plaetze.filter((x) => x.tier && x.y >= pl.y - 0.5 && x.y < pl.y + pl.laenge - 0.5).length, rechteck: LEER })),
-      kaefige: r.plaetze.filter((pl) => pl.tier).map((pl) => ({ ...pl.tier!, x: pl.x, y: pl.y, breite: pl.breite, tiefe: pl.tiefe, ...etageFeld(pl.etage), rechteck: LEER })),
+      kaefige: r.plaetze.filter((pl) => pl.tier).map((pl) => ({ ...pl.tier!, ...(pl.tier!.typ !== pl.typ ? { platzTyp: pl.typ } : {}), x: pl.x, y: pl.y, breite: pl.breite, tiefe: pl.tiefe, ...etageFeld(pl.etage), rechteck: LEER })),
       freiePlaetze: r.plaetze.filter((pl) => !pl.tier).map((pl) => ({ typ: pl.typ, x: pl.x, y: pl.y, breite: pl.breite, tiefe: pl.tiefe, ...etageFeld(pl.etage), rechteck: LEER, ...(pl.angebaut ? { angebaut: true as const } : {}) })),
     })),
     volieren: vPlaetze.filter((v) => v.tier).map((v) => ({ ...v.tier!, x: v.x, y: v.y, breite: v.breite, tiefe: v.tiefe, ...(v.front ? { front: v.front } : {}), rechteck: LEER })),

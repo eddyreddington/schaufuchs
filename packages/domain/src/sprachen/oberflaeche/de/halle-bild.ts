@@ -21,7 +21,7 @@ export const halleBild = {
     zielWaehlen: "Ziel für das Tier wählen",
     freierKaefig: "Freier Käfig",
     kaefigNr: (nr: string) => `Käfig Nr. ${nr}`,
-    andereGroesse: " (andere Größe)",
+    andereGroesse: " (zu klein)",
   },
   geometrie: {
     vonHandGedreht: (grad: number) => `von Hand gedreht (${grad}°), siehe Plan`,

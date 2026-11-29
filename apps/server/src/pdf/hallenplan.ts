@@ -404,7 +404,8 @@ export async function aufbaulistePdf(s: Schau): Promise<Buffer> {
           return [
             `R${r.nr}`,
             nummernBereiche(r.kaefige.map((k) => alsNummer(k.nr))) || "–",
-            [zusammen(r.kaefige.map((k) => k.typ)), r.freiePlaetze?.length ? `frei: ${zusammen(r.freiePlaetze.map((f) => f.typ))}` : ""].filter(Boolean).join(", "),
+            // Käfige nach Art des Platzes (ein Tier kann von Hand in einem größeren stehen).
+            [zusammen(r.kaefige.map((k) => k.platzTyp ?? k.typ)), r.freiePlaetze?.length ? `frei: ${zusammen(r.freiePlaetze.map((f) => f.typ))}` : ""].filter(Boolean).join(", "),
             // Verschiedene Längen (kleinere Platten, Entscheidung 039) aufgeschlüsselt, damit der Aufbau die richtigen legt.
             plattenText(platten),
             `${meter(platten.reduce((n, p) => n + p.laenge, 0))} m`,
@@ -432,7 +433,7 @@ export async function aufbaulistePdf(s: Schau): Promise<Buffer> {
           summe: [
             "Zus.",
             "",
-            zusammen([...plan.reihen.flatMap((r) => r.kaefige), ...plan.volieren].map((k) => k.typ)),
+            zusammen([...plan.reihen.flatMap((r) => r.kaefige), ...plan.volieren].map((k) => k.platzTyp ?? k.typ)),
             plattenText(plan.reihen.flatMap((r) => r.platten.filter((p) => !p.entfernt))),
             `${meter(plan.reihen.reduce((n, r) => n + r.platten.filter((p) => !p.entfernt).reduce((m, p) => m + p.laenge, 0), 0))} m`,
             "",

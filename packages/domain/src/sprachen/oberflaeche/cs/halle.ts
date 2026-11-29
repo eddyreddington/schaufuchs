@@ -168,7 +168,7 @@ export const halle: OberflaecheTexte["halle"] = {
     nachPlanNummerieren: "Očíslovat podle plánu",
     alleReihenZurueck: "Všechny řady zpět na místo",
     allePlattenZurueck: "Všechny desky zpět na místo",
-    andereGroesse: "Klec má jinou velikost.",
+    andereGroesse: "Klec je pro toto zvíře příliš malá.",
     zielAnklicken: (rasse) => `${rasse}: klikněte na cíl`,
     halle: "Hala",
     verschoben: "Posunuto:",

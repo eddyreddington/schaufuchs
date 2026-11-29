@@ -166,7 +166,7 @@ export const halle = {
     nachPlanNummerieren: "Nach Plan nummerieren",
     alleReihenZurueck: "Alle Reihen an ihren Platz",
     allePlattenZurueck: "Alle Platten an ihren Platz",
-    andereGroesse: "Der Käfig hat eine andere Größe.",
+    andereGroesse: "Der Käfig ist zu klein für dieses Tier.",
     zielAnklicken: (rasse: string) => `${rasse}: Ziel anklicken`,
     halle: "Halle",
     verschoben: "Verschoben:",

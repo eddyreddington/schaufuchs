@@ -168,7 +168,8 @@ export function Aufbauliste({ plan, masse, richter }: { plan: Plan; masse: Kaefi
                 <td className="text-sm">{lage(r, plan.reihen, plan.quer)}</td>
                 <td className="tabular-nums">{nummernBereiche(r.kaefige.map((k) => alsNummer(k.nr))) || "–"}</td>
                 <td className="text-sm">
-                  {zusammenfassen(r.kaefige.map((k) => k.typ as KaefigTyp), masse)}
+                  {/* Nach Art des Platzes: ein Tier kann von Hand in einem größeren Käfig stehen. */}
+                  {zusammenfassen(r.kaefige.map((k) => k.platzTyp ?? k.typ), masse)}
                   {r.freiePlaetze?.length ? `${r.kaefige.length ? ", " : ""}${tu.frei(zusammenfassen(r.freiePlaetze.map((f) => f.typ as KaefigTyp), masse))}` : ""}
                 </td>
                 <td className="text-right tabular-nums">{plattenText(r.platten.filter((pl) => !pl.entfernt))}</td>
@@ -207,7 +208,7 @@ export function Aufbauliste({ plan, masse, richter }: { plan: Plan; masse: Kaefi
             <td>{tu.zusammen}</td>
             <td />
             <td />
-            <td className="text-sm">{zusammenfassen([...plan.reihen.flatMap((r) => r.kaefige), ...plan.volieren].map((k) => k.typ as KaefigTyp), masse)}</td>
+            <td className="text-sm">{zusammenfassen([...plan.reihen.flatMap((r) => r.kaefige), ...plan.volieren].map((k) => k.platzTyp ?? k.typ), masse)}</td>
             <td className="text-right tabular-nums">{plattenZusammen}</td>
             <td className="whitespace-nowrap text-right tabular-nums">{meter(laengeZusammen)} m</td>
             <td />

@@ -368,12 +368,13 @@ export function gedreht(h: Halle, z: HallenTeil): Halle {
  * Käfigplätze, auf die sich ein Tier versetzen lässt: Reihenplätze (belegt und frei, auch auf angebauten Platten) und die Plätze
  * der Käfigblöcke, je mit ihrer Fläche in der Halle (bei Etagen der Streifen der Etage).
  */
-export function zielPlaetze(plan: Plan, halle: Halle): { schluessel: string; platz: KaefigPlatz; typ: string; tierId: number | null; nr: string | null; q: Rechteck }[] {
+/** Plätze, auf die ein Tier versetzt werden kann: `typ` ist die Käfigart des Platzes, `tierTyp` die des Tieres darauf. */
+export function zielPlaetze(plan: Plan, halle: Halle): { schluessel: string; platz: KaefigPlatz; typ: KaefigTyp; tierTyp: KaefigTyp | null; tierId: number | null; nr: string | null; q: Rechteck }[] {
   const aus: ReturnType<typeof zielPlaetze> = [];
   for (const r of plan.reihen) {
-    for (const k of r.kaefige) aus.push({ schluessel: `k${k.id}`, platz: { art: "reihe", reihe: r.nr, x: k.x, y: k.y, ...(k.etage ? { etage: k.etage } : {}) }, typ: k.typ, tierId: k.id, nr: k.nr, q: k.zeichnung ?? k.rechteck });
+    for (const k of r.kaefige) aus.push({ schluessel: `k${k.id}`, platz: { art: "reihe", reihe: r.nr, x: k.x, y: k.y, ...(k.etage ? { etage: k.etage } : {}) }, typ: k.platzTyp ?? k.typ, tierTyp: k.typ, tierId: k.id, nr: k.nr, q: k.zeichnung ?? k.rechteck });
     (r.freiePlaetze ?? []).forEach((f, i) => {
-      aus.push({ schluessel: `f${r.nr}-${i}`, platz: { art: "reihe", reihe: r.nr, x: f.x, y: f.y, ...(f.etage ? { etage: f.etage } : {}) }, typ: f.typ, tierId: null, nr: null, q: f.zeichnung ?? f.rechteck });
+      aus.push({ schluessel: `f${r.nr}-${i}`, platz: { art: "reihe", reihe: r.nr, x: f.x, y: f.y, ...(f.etage ? { etage: f.etage } : {}) }, typ: f.typ, tierTyp: null, tierId: null, nr: null, q: f.zeichnung ?? f.rechteck });
     });
   }
   for (const o of plan.objekte) {
@@ -383,7 +384,7 @@ export function zielPlaetze(plan: Plan, halle: Halle): { schluessel: string; pla
       const k = o.kaefige?.find((x) => x.blockPlatz === i);
       const b = blockPlatz(o.rechteck, o.plaetze, et, i);
       const q = k ? (k.zeichnung ?? k.rechteck) : et > 1 ? etagenStreifen(b.rechteck, b.etage, et, objektFront(o)) : b.rechteck;
-      aus.push({ schluessel: `b${o.id}-${i}`, platz: { art: "block", objektId: o.id, i }, typ: o.typ, tierId: k?.id ?? null, nr: k?.nr ?? null, q });
+      aus.push({ schluessel: `b${o.id}-${i}`, platz: { art: "block", objektId: o.id, i }, typ: o.typ, tierTyp: k?.typ ?? null, tierId: k?.id ?? null, nr: k?.nr ?? null, q });
     }
   }
   return aus;
@@ -550,7 +551,11 @@ export function plattenJeArt(reihen: Reihe[], masse: KaefigMasse): string {
 /** Käfige auf einer Grundplatte je Art (belegt und frei): „1 × 70 × 70 × 70 cm, 3 × 40 × 40 × 40 cm“. */
 export function plattenKaefige(r: Reihe, i: number, masse: KaefigMasse): string {
   const n = new Map<KaefigTyp, number>();
-  for (const k of [...r.kaefige, ...(r.freiePlaetze ?? [])]) if (k.platte === i) n.set(k.typ as KaefigTyp, (n.get(k.typ as KaefigTyp) ?? 0) + 1);
+  // Nach Art des Platzes (ein Tier kann von Hand in einem größeren Käfig stehen).
+  for (const k of [...r.kaefige, ...(r.freiePlaetze ?? [])]) {
+    const typ = ("platzTyp" in k ? k.platzTyp : undefined) ?? k.typ;
+    if (k.platte === i) n.set(typ, (n.get(typ) ?? 0) + 1);
+  }
   return [...n].map(([t, a]) => `${a} × ${kaefigBezeichnung(t, masse)}`).join(", ");
 }
 

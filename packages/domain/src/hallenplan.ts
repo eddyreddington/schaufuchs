@@ -13,7 +13,7 @@
  * frei bleibt sonst nur der Rest der letzten Platte. Die Reihen werden danach gleich lang gestellt (`planeAusgeglichen`). Reine Rechnung ohne Datenbank – Grundlage für Plan, Aufbauliste und
  * Platzreserve.
  */
-import { kaefigMass, kaefigName, type KaefigMasse, type KaefigTyp } from "./kaefige";
+import { kaefigMass, kaefigName, kaefigPasst, type KaefigMasse, type KaefigTyp } from "./kaefige";
 import { mitUmrissSperren } from "./hallenplan-umriss";
 import { blockFolge } from "./hallenplan-folge";
 import { blickTausch, blockPlatz, dreheRechteck, eingangsGang, etagenStreifen, frontDerReihe, mitteVon, objektFront, streifenVor, ueberlappt } from "./hallenplan-rechtecke";
@@ -68,7 +68,8 @@ export function planeHalle(eingabe: Halle, tiere: PlanTier[], masse: KaefigMasse
     const mass = kaefigMass(typ, masse);
     return { ...o, typ, rechteck, front: objektFront({ front: o.front, rechteck }), name: `Block ${kaefigName(typ, masse)}`, tier: null, plaetze: mass ? plaetzeJePlatte(typ, mass.breite, halle) : 0 };
   });
-  // Fester Plan: ein eingesetzter Käfigblock behält seine Tiere (gleiche Käfigart, noch gemeldet, höchstens so viele wie Plätze).
+  // Fester Plan: ein eingesetzter Käfigblock behält seine Tiere (passende Käfigart, noch gemeldet, höchstens so viele wie Plätze).
+  const typVon = (o: PlanObjekt) => o.typ ?? "huehner";
   const imBlock = new Map(tiere.filter((t) => t.typ !== "voliere").map((t) => [t.id, t]));
   // Je Platz das Tier (null: von Hand frei gemacht – bleibt frei, die Tiere dahinter rücken nicht nach). Ein nicht mehr
   // gemeldetes Tier fällt weg, die übrigen rücken wie bisher auf.
@@ -81,7 +82,8 @@ export function planeHalle(eingabe: Halle, tiere: PlanTier[], masse: KaefigMasse
       if (id == null) drin.push(null);
       else {
         const t = imBlock.get(id);
-        if (t && t.typ === o.typ) {
+        // Gleiche Art oder von Hand in einen größeren Block gesetzt (`kaefigPasst`).
+        if (t && kaefigPasst(t.typ, typVon(o), masse)) {
           drin.push(t);
           imBlock.delete(id);
         }
@@ -206,7 +208,7 @@ export function planeHalle(eingabe: Halle, tiere: PlanTier[], masse: KaefigMasse
     o.kaefige = rein.flatMap((t, i) => {
       if (!t) return [];
       const b = blockPlatz(o.rechteck, o.plaetze, et, i);
-      return [{ ...t, x: 0, y: 0, breite: b.breite, tiefe: b.tiefe, ...etageFeld(b.etage), rechteck: b.rechteck, blockPlatz: i, ...(et > 1 ? { zeichnung: etagenStreifen(b.rechteck, b.etage, et, objektFront(o)) } : {}) }];
+      return [{ ...t, ...(o.typ && t.typ !== o.typ ? { platzTyp: o.typ } : {}), x: 0, y: 0, breite: b.breite, tiefe: b.tiefe, ...etageFeld(b.etage), rechteck: b.rechteck, blockPlatz: i, ...(et > 1 ? { zeichnung: etagenStreifen(b.rechteck, b.etage, et, objektFront(o)) } : {}) }];
     });
     const ids = new Set(o.kaefige.map((t) => t.id));
     nichtPlatziert = nichtPlatziert.filter((t) => !ids.has(t.id));

@@ -1655,8 +1655,7 @@
   "– leer (Reserve)",
   "Ziel für das Tier wählen",
   "Freier Käfig",
-  "Käfig Nr.",
-  "(andere Größe)"
+  "Käfig Nr."
  ],
  "apps/web/src/seiten/hallenplan-eigenschaften.tsx": [
   "raster",
@@ -2153,7 +2152,6 @@
   "Nach Plan nummerieren",
   "Alle Reihen an ihren Platz",
   "Alle Platten an ihren Platz",
-  "Der Käfig hat eine andere Größe.",
   "Nr.",
   ": Ziel anklicken",
   "Abbrechen",

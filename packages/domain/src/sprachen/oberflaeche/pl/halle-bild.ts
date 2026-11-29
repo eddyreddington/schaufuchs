@@ -23,7 +23,7 @@ export const halleBild: OberflaecheTexte["halleBild"] = {
     zielWaehlen: "Wybierz miejsce docelowe dla zwierzęcia",
     freierKaefig: "Wolna klatka",
     kaefigNr: (nr) => `Klatka nr ${nr}`,
-    andereGroesse: " (inny rozmiar)",
+    andereGroesse: " (za mała)",
   },
   geometrie: {
     vonHandGedreht: (grad) => `obrócony ręcznie (${grad}°), zob. plan`,

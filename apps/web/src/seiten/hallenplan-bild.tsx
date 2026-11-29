@@ -1,7 +1,7 @@
 /**
  * Zeichnung des Hallenplans (`PlanBild`): Reihen, Käfige, Flächen und Objekte als SVG, Auswahl, Ziehen und Zoomen.
  */
-import { istRechteckUmriss, tuerOeffnung, umrissNormal, umrissSperren, umrissVersetzt, umrissVon, type Blick, blockPlatz, dreheBlick, etagenStreifen, etagenVon, frontDerReihe, type Halle, type HallenFlaeche, type HallenObjekt, istMoebel, kaefigKanten, type KaefigMasse, type KaefigPlatz, type KaefigTyp, type MoebelArt, moebelStuecke, objektFront, type PlanKaefig, type Rechteck, reihenSchilder, RICHTER_FARBE, richterFarbe, richterSchraffur, type Strecke, type WandSeite } from "@schau/domain";
+import { istRechteckUmriss, kaefigPasst, tuerOeffnung, umrissNormal, umrissSperren, umrissVersetzt, umrissVon, type Blick, blockPlatz, dreheBlick, etagenStreifen, etagenVon, frontDerReihe, type Halle, type HallenFlaeche, type HallenObjekt, istMoebel, kaefigKanten, type KaefigMasse, type KaefigPlatz, type KaefigTyp, type MoebelArt, moebelStuecke, objektFront, type PlanKaefig, type Rechteck, reihenSchilder, RICHTER_FARBE, richterFarbe, richterSchraffur, type Strecke, type WandSeite } from "@schau/domain";
 import { useLayoutEffect, useRef } from "react";
 import { useOberflaeche } from "../sprache";
 import { type Aendern, BAU, type Daten, huelle, kaefigBezeichnung, meter, objektLage, platzWeg, RAND_CM, RASTER, type Ziel, zielPlaetze, zuTeilen } from "./hallenplan-geometrie";
@@ -456,8 +456,10 @@ export function PlanBild({
         )}
         {zielWahl && (
           <g aria-label={t.zielWaehlen}>
-            {zielPlaetze(plan, halle).map((z) => {
-              const gleich = z.typ === zielWahl.typ;
+            {zielPlaetze(plan, halle).map((z, _i, alle) => {
+              // In den passenden oder einen größeren Käfig; beim Tausch muss auch das andere Tier in den bisherigen passen.
+              const bisher = alle.find((x) => x.tierId === zielWahl.tierId);
+              const gleich = kaefigPasst(zielWahl.typ as KaefigTyp, z.typ, masse) && (z.tierTyp == null || !bisher || kaefigPasst(z.tierTyp, bisher.typ, masse));
               const selbst = z.tierId === zielWahl.tierId;
               const q = z.q;
               return (

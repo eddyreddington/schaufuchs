@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { festschreiben, HALLE_STANDARD, planeHalle, type FesterPlan, type Halle, type Hallenplan, type PlanTier } from "./hallenplan";
 import { hallenSzene } from "./hallenplan-3d";
 import { planUnordnung } from "./hallenplan-folge";
-import { belegungImPlan, platzImPlan, tierVersetzen, type KaefigPlatz } from "./hallenplan-versetzen";
+import { belegungImPlan, platzImPlan, tierVersetzen as versetzenMitMassen, type KaefigPlatz } from "./hallenplan-versetzen";
 import type { KaefigTyp } from "./kaefige";
 
 const masse = { huehner: { breite: 70, tiefe: 70, hoehe: 70 }, zwerghuehner: { breite: 50, tiefe: 50, hoehe: 50 }, tauben: { breite: 40, tiefe: 40, hoehe: 40 } };
@@ -12,6 +12,7 @@ const viele = (n: number, typ: KaefigTyp, ab: number, sparte?: string) => Array.
 // Längs, 10 × 20 m: R1 zwei volle Hühnerplatten (1–6), dahinter Tauben 10–16 (eine volle Platte, eine mit 3 freien Plätzen).
 const halle: Halle = { ...HALLE_STANDARD, richtung: "laengs", breite: 1000, laenge: 2000, wandreihen: false, wandBuendig: false, hauptgang: { breite: 0, lage: "keiner" }, flaechen: [] };
 const tiere = [...viele(6, "huehner", 1), ...viele(7, "tauben", 10, "Tauben")];
+const tierVersetzen = (...a: [FesterPlan, Hallenplan, PlanTier[], number, KaefigPlatz | null]) => versetzenMitMassen(...a, masse);
 
 const aufbau = (h: Halle = halle, t: PlanTier[] = tiere) => {
   const fest = festschreiben(h, planeHalle(h, t, masse), masse, "2026-11-15T10:00:00.000Z");
@@ -69,13 +70,13 @@ describe("Tier im festen Plan versetzen", () => {
     expect(lagen(z.plan)).toEqual(vorher);
   });
 
-  test("andere Käfiggröße wird abgelehnt, der feste Plan bleibt unverändert", () => {
+  test("kleinere Käfiggröße wird abgelehnt, der feste Plan bleibt unverändert", () => {
     const { fest, plan } = aufbau();
     const kopie = JSON.stringify(fest);
     const e = tierVersetzen(fest, plan, tiere, 1, freierPlatz(plan, "tauben"));
-    expect(e).toEqual({ ok: false, fehler: "Der Käfig hat eine andere Größe." });
+    expect(e).toEqual({ ok: false, fehler: "Der Käfig ist zu klein für dieses Tier." });
     // Huhn auf eine Taube: ebenso.
-    expect(tierVersetzen(fest, plan, tiere, 1, platzImPlan(plan, 12)!)).toMatchObject({ ok: false, fehler: "Der Käfig hat eine andere Größe." });
+    expect(tierVersetzen(fest, plan, tiere, 1, platzImPlan(plan, 12)!)).toMatchObject({ ok: false, fehler: "Der Käfig ist zu klein für dieses Tier." });
     expect(JSON.stringify(fest)).toBe(kopie);
     // Unbekannter Platz, gleicher Platz, Voliere.
     expect(tierVersetzen(fest, plan, tiere, 1, { art: "reihe", reihe: 1, x: 12345, y: 1 })).toMatchObject({ ok: false });
@@ -124,7 +125,7 @@ describe("Tier versetzen mit Käfigblöcken", () => {
     expect(platzImPlan(c.plan, 10)).toEqual(platzImPlan(plan, 10));
     expect(platzImPlan(c.plan, 11)).toEqual({ art: "block", objektId: "b1", i: 3 });
     // Ein Huhn passt nicht in den Taubenblock.
-    expect(tierVersetzen(c.fest, c.plan, tiere, 1, { art: "block", objektId: "b1", i: 1 })).toMatchObject({ ok: false, fehler: "Der Käfig hat eine andere Größe." });
+    expect(tierVersetzen(c.fest, c.plan, tiere, 1, { art: "block", objektId: "b1", i: 1 })).toMatchObject({ ok: false, fehler: "Der Käfig ist zu klein für dieses Tier." });
     // Platz außerhalb des Blocks.
     expect(tierVersetzen(c.fest, c.plan, tiere, 12, { art: "block", objektId: "b1", i: 5 })).toMatchObject({ ok: false });
   });

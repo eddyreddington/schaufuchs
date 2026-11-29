@@ -169,7 +169,7 @@ export const halle: OberflaecheTexte["halle"] = {
     nachPlanNummerieren: "Numeruj według planu",
     alleReihenZurueck: "Wszystkie rzędy na swoje miejsce",
     allePlattenZurueck: "Wszystkie płyty na swoje miejsce",
-    andereGroesse: "Klatka ma inną wielkość.",
+    andereGroesse: "Klatka jest za mała dla tego zwierzęcia.",
     zielAnklicken: (rasse) => `${rasse}: kliknij cel`,
     halle: "Hala",
     verschoben: "Przesunięte:",

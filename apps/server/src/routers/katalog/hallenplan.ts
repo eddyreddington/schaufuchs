@@ -160,7 +160,7 @@ export const katalogHallenplan = {
         const jetztDa = ziel ? (belegungImPlan(plan, ziel)?.tierId ?? null) : null;
         if (!gleicherPlatz(platzImPlan(plan, input.tierId), input.von as KaefigPlatz | null) || jetztDa !== input.erwartet)
           throw fehler("CONFLICT", "Der Plan hat sich inzwischen geändert – er wird neu geladen, bitte noch einmal.");
-        const e = tierVersetzen(frisch.fest, plan, tiere, input.tierId, ziel);
+        const e = tierVersetzen(frisch.fest, plan, tiere, input.tierId, ziel, geladen.kaefigMasse);
         if (!e.ok) throw fehler("BAD_REQUEST", e.fehler);
         const nrVon = (id: number) => tiere.find((t) => t.id === id)?.nr ?? "ohne Nummer";
         if (!input.bestaetigt) {

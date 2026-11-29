@@ -61,9 +61,9 @@ describe("Hallenplan: Tier versetzen", () => {
     await expect(helfer().katalog.tierVersetzen({ schauId: id, tierId: t0, von: vonT0, ziel, erwartet: null })).rejects.toThrow();
     // Der Editor zeigt einen anderen Stand (Ziel angeblich belegt): abgelehnt.
     await expect(al().katalog.tierVersetzen({ schauId: id, tierId: t0, von: vonT0, ziel, erwartet: taube(1) })).rejects.toThrow(/inzwischen geändert/);
-    // Andere Größe: abgelehnt, der feste Plan bleibt.
+    // Zu klein: abgelehnt, der feste Plan bleibt.
     const vorher = JSON.stringify(await fest());
-    await expect(al().katalog.tierVersetzen({ schauId: id, tierId: huhn(0), von: platzImPlan(d.plan!, huhn(0)), ziel, erwartet: null })).rejects.toThrow("Der Käfig hat eine andere Größe.");
+    await expect(al().katalog.tierVersetzen({ schauId: id, tierId: huhn(0), von: platzImPlan(d.plan!, huhn(0)), ziel, erwartet: null })).rejects.toThrow("Der Käfig ist zu klein für dieses Tier.");
     expect(JSON.stringify(await fest())).toBe(vorher);
 
     const nrVorher = await nummern();

@@ -22,7 +22,7 @@ export const halleBild: OberflaecheTexte["halleBild"] = {
     zielWaehlen: "Vyberte cíl pro zvíře",
     freierKaefig: "Volná klec",
     kaefigNr: (nr) => `Klec č. ${nr}`,
-    andereGroesse: " (jiná velikost)",
+    andereGroesse: " (příliš malá)",
   },
   geometrie: {
     vonHandGedreht: (grad) => `ručně otočeno (${grad}°), viz plán`,

@@ -19,7 +19,7 @@ export const halleBild: OberflaecheTexte["halleBild"] = {
     zielWaehlen: "Choose a target for the animal",
     freierKaefig: "Free cage",
     kaefigNr: (nr) => `Cage no. ${nr}`,
-    andereGroesse: " (different size)",
+    andereGroesse: " (too small)",
   },
   geometrie: {
     vonHandGedreht: (grad) => `rotated by hand (${grad}°), see plan`,

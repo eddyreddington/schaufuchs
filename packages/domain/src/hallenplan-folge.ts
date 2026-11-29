@@ -56,7 +56,7 @@ export function planPlaetze(plan: { reihen: Hallenplan["reihen"]; objekte: Pick<
     // ihrer neuen Stelle ein).
     const eigen = new Set(r.platten.flatMap((pl, i) => (pl.versatz || pl.drehung ? [i] : [])));
     const alle: (Eintrag & { platte?: number })[] = [
-      ...r.kaefige.map((k: PlanKaefig) => ({ tierId: k.id, typ: k.typ, reihe: r.nr, x: k.x, y: k.y, ...etageFeld(k.etage), nr: k.nr, kaefig: k.kaefig ?? null, rechteck: k.rechteck, platte: k.platte })),
+      ...r.kaefige.map((k: PlanKaefig) => ({ tierId: k.id, typ: k.platzTyp ?? k.typ, reihe: r.nr, x: k.x, y: k.y, ...etageFeld(k.etage), nr: k.nr, kaefig: k.kaefig ?? null, rechteck: k.rechteck, platte: k.platte })),
       ...(r.freiePlaetze ?? []).map((f) => ({ tierId: null, typ: f.typ, reihe: r.nr, x: f.x, y: f.y, ...etageFeld(f.etage), nr: null, kaefig: null, rechteck: f.rechteck, platte: f.platte })),
     ].sort((a, b) => a.y - b.y || (a.etage ?? 0) - (b.etage ?? 0)); // Lage entlang der Reihe (Reihensystem): vom Reihenanfang, je Spalte unten zuerst
     const gruppen = new Map<string, Eintrag[]>();

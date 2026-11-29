@@ -9,15 +9,18 @@
  * bleibt beim Versetzen alles andere, wo es ist. Reine Rechnung.
  */
 import { blockBelegung, gleicheEtage, type FesterPlan, type Hallenplan, type PlanTier } from "./hallenplan";
-import type { KaefigTyp } from "./kaefige";
+import { kaefigPasst, type KaefigMasse, type KaefigTyp } from "./kaefige";
 
 /** Ein Käfigplatz: in einer Reihe (Lage im Reihensystem wie im festen Plan) oder in einem Käfigblock (Platz ab 0). */
 export type KaefigPlatz = { art: "reihe"; reihe: number; x: number; y: number; etage?: number } | { art: "block"; objektId: string; i: number };
 
 /** Wer auf einem Platz sitzt (null = frei) und welche Größe er hat; null: diesen Platz gibt es im Plan nicht. */
 export interface PlatzBelegung {
+  /** Käfigart des Platzes. */
   typ: KaefigTyp;
   tierId: number | null;
+  /** Käfigart des Tieres, wenn es in einem größeren Käfig steht als seiner Art. */
+  tierTyp?: KaefigTyp;
   /** Platz einer für eine Nachmeldung angebauten Platte (nicht im festen Plan). */
   angebaut?: true;
 }
@@ -44,14 +47,14 @@ export function belegungImPlan(plan: Pick<Hallenplan, "reihen" | "objekte">, p: 
     const r = plan.reihen.find((x) => x.nr === p.reihe);
     if (!r) return null;
     const k = r.kaefige.find(amPlatz(p));
-    if (k) return { typ: k.typ, tierId: k.id };
+    if (k) return { typ: k.platzTyp ?? k.typ, tierId: k.id, ...(k.platzTyp ? { tierTyp: k.typ } : {}) };
     const f = (r.freiePlaetze ?? []).find(amPlatz(p));
     return f ? { typ: f.typ, tierId: null, ...(f.angebaut ? { angebaut: true as const } : {}) } : null;
   }
   const o = plan.objekte.find((x) => x.id === p.objektId && x.art === "kaefigblock");
   if (!o?.typ || !Number.isInteger(p.i) || p.i < 0 || p.i >= o.plaetze) return null;
   const k = o.kaefige?.find((x) => (x.blockPlatz ?? o.kaefige!.indexOf(x)) === p.i);
-  return { typ: o.typ, tierId: k?.id ?? null };
+  return { typ: o.typ, tierId: k?.id ?? null, ...(k && k.typ !== o.typ ? { tierTyp: k.typ } : {}) };
 }
 
 export type VersetzenErgebnis =
@@ -70,7 +73,7 @@ export function gleicherPlatz(a: KaefigPlatz | null, b: KaefigPlatz | null): boo
  * belegt, tauschen die beiden Tiere (das andere kommt auf den bisherigen Platz). `ziel` null: das Tier kommt aus seinem
  * festen Platz heraus (zurück zu „noch zu stellen“ bzw. dorthin, wo der Plan Nachmeldungen stellt) – für Rückgängig.
  */
-export function tierVersetzen(fest: FesterPlan, plan: Pick<Hallenplan, "reihen" | "objekte" | "nichtPlatziert">, tiere: Pick<PlanTier, "id" | "typ">[], tierId: number, ziel: KaefigPlatz | null): VersetzenErgebnis {
+export function tierVersetzen(fest: FesterPlan, plan: Pick<Hallenplan, "reihen" | "objekte" | "nichtPlatziert">, tiere: Pick<PlanTier, "id" | "typ">[], tierId: number, ziel: KaefigPlatz | null, masse: KaefigMasse | null | undefined): VersetzenErgebnis {
   const tier = tiere.find((t) => t.id === tierId);
   if (!tier) return { ok: false, fehler: "Dieses Tier gibt es im Plan nicht (mehr)." };
   if (tier.typ === "voliere") return { ok: false, fehler: "Volieren lassen sich hier nicht versetzen." };
@@ -84,9 +87,14 @@ export function tierVersetzen(fest: FesterPlan, plan: Pick<Hallenplan, "reihen" 
     if (gleicherPlatz(vonImPlan, ziel)) return { ok: false, fehler: "Das Tier steht schon dort." };
     const b = belegungImPlan(plan, ziel);
     if (!b || !imFesten(neu, ziel)) return { ok: false, fehler: "Diesen Käfig gibt es im Plan nicht (mehr)." };
-    if (b.typ !== tier.typ) return { ok: false, fehler: "Der Käfig hat eine andere Größe." };
+    // In den passenden oder einen größeren Käfig (Rückmeldung 29.11.2026).
+    if (!kaefigPasst(tier.typ, b.typ, masse)) return { ok: false, fehler: "Der Käfig ist zu klein für dieses Tier." };
     if (b.tierId != null) {
       if (!vonFest) return { ok: false, fehler: "Tauschen geht nur zwischen zwei Tieren mit festem Käfig – bitte einen freien Käfig wählen." };
+      // Beim Tauschen kommt das andere Tier in den bisherigen Käfig – auch das muss passen.
+      const anderes = tiere.find((t) => t.id === b.tierId)?.typ ?? b.tierTyp ?? b.typ;
+      const bisher = belegungImPlan(plan, vonFest)?.typ ?? tier.typ;
+      if (!kaefigPasst(anderes, bisher, masse)) return { ok: false, fehler: "Tauschen geht nicht: Das andere Tier passt nicht in den bisherigen Käfig." };
       getauscht = b.tierId;
     }
   } else if (!vonFest) return { ok: false, fehler: "Das Tier hat keinen festen Käfig." };
@@ -159,7 +167,8 @@ export function mitBelegung(fest: FesterPlan, plan: Pick<Hallenplan, "reihen" | 
         plaetze: [
           ...r.plaetze.map((p) => {
             const k = pr?.kaefige.find(amPlatz({ art: "reihe", reihe: r.nr, x: p.x, y: p.y, ...(p.etage ? { etage: p.etage } : {}) }));
-            if (k && k.typ === p.typ) return { ...p, tierId: k.id };
+            // Auch ein Tier, das von Hand in einen größeren Käfig gesetzt ist (`platzTyp`).
+            if (k && (k.platzTyp ?? k.typ) === p.typ) return { ...p, tierId: k.id };
             // Frei im Plan: ein noch eingetragenes, nicht mehr gemeldetes Tier bleibt (zurückgenommener Storno), sonst frei.
             return { ...p, tierId: p.tierId != null && !imPlan.has(p.tierId) ? p.tierId : null };
           }),

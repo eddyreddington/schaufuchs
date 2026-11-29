@@ -305,7 +305,8 @@ export function hallenSzene(
     }
     const frontAuf = (platte: number | undefined) => frontDerReihe(r, plan.quer, platte != null ? (r.platten[platte]?.drehung ?? 0) : 0);
     for (const k of r.kaefige) {
-      const h = hoeheVon(k.typ);
+      // Im größeren Käfig (von Hand versetzt) zählt der Platz, nicht die Art des Tieres.
+      const h = hoeheVon(k.platzTyp ?? k.typ);
       // Etagen: übereinander, jede so hoch wie der Käfig.
       kaefige.push({ q: quader(k.rechteck, ah + (k.etage ?? 0) * h, h), typ: k.typ, front: frontAuf(k.platte), tier: szeneTier(mitFarbe(k), { b: k.breite, t: k.tiefe, h }), ort: `R${r.nr}` });
     }
@@ -317,7 +318,7 @@ export function hallenSzene(
       // Über dem Reihenanfang; steht „R1“ im 2D-Plan vor der Wand, rückt das Schild in die Halle (sonst verdeckt die Wand es).
       const b = r.beschriftung;
       const rein = (v: number, max: number) => Math.min(max - 40, Math.max(40, v));
-      const hoch = Math.max(0, ...[...r.kaefige, ...(r.freiePlaetze ?? [])].map((k) => ((k.etage ?? 0) + 1) * hoeheVon(k.typ)));
+      const hoch = Math.max(0, ...[...r.kaefige, ...(r.freiePlaetze ?? [])].map((k) => ((k.etage ?? 0) + 1) * hoeheVon(("platzTyp" in k ? k.platzTyp : undefined) ?? k.typ)));
       beschriftungen.push({ text: `R${r.nr}`, x: rein(b.x + b.b / 2, halle.breite), y: ah + hoch + 30, z: rein(b.y + b.h / 2, halle.laenge) });
     }
   }

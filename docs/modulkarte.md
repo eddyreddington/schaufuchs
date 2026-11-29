@@ -293,7 +293,7 @@ Wege durch die 3D-Halle ohne Anstoßen: eine Hinderniskarte aus der Szene (Grund
 - `wegZwischen()` – Freier, geglätteter Weg von Stelle zu Stelle (beide frei, im selben Bereich), sonst null.
 - Typen: `Stelle`, `Raster`, `Hinderniskarte`
 
-### hallenplan-3d.ts (523 Z.)
+### hallenplan-3d.ts (524 Z.)
 Hallenplan räumlich: aus dem gerechneten Plan (`planeHalle`) die Körper für die 3D-Ansicht – Wände mit Türen, Aufsteller unter den Grundplatten, Kä …
 Tests: `hallenplan-3d.test.ts`
 
@@ -387,7 +387,7 @@ Tests: `hallenplan-fehlend.test.ts`
 - `fehlendeEinsetzen()` – Stellen für die fehlenden Käfige: Käfigblöcke (bzw. Volieren) nur in die nutzbaren Abschnitte der Reihen – dort, wo die Planung selbst Platten stel …
 - Typen: `FehlendeKaefige`
 
-### hallenplan-fest.ts (278 Z.)
+### hallenplan-fest.ts (280 Z.)
 Hallenplan – fester Plan: was beim Festschreiben gilt (`festGeometrie`), Festschreiben des gerechneten Plans, Belegung eines Käfigblocks und die Re …
 
 - `blockBelegung()` – Belegung eines Käfigblocks je Platz (Tier-Id, null = frei), ohne freie Plätze am Ende.
@@ -518,7 +518,7 @@ Tests: `hallenplan-tueren.test.ts`
 - `tuerAufbau()` – Tür in einer Öffnung `breite` × `hoehe` (cm): ab `ZWEIFLUEGELIG_AB` (oder wie `fluegel` sagt) zwei gleiche Flügel mit den Griffen zur Mitte, sonst …
 - Typen: `TuerArt`
 
-### hallenplan-typen.ts (369 Z.)
+### hallenplan-typen.ts (371 Z.)
 Hallenplan – Datentypen: Halle mit Flächen und eingesetzten Teilen, Rechteck und Blickrichtung, gerechneter Plan (Reihen, Platten, Käfige, freie Pl …
 
 - `NummerFolge` (Typ) – Einstellung „Nach Plan nummerieren“ (Rückmeldung 22.11.2026).
@@ -566,7 +566,7 @@ Tests: `hallenplan-umriss.test.ts`
 - `eingangAnWand()` – Eingang an die Wand, die `mitte` am nächsten liegt: `laenge` cm entlang der Wand (ab `von`, sonst mittig um `mitte`), `tiefe` cm in die Halle hinei …
 - Typen: `Punkt`, `UmrissKante`
 
-### hallenplan-versetzen.ts (172 Z.)
+### hallenplan-versetzen.ts (181 Z.)
 Tiere im festen Hallenplan von Hand versetzen (Rückmeldung 15.11.2026: „ich will auch käfige frei zuordnen können im halleneditor und ggf tiere ver …
 Tests: `hallenplan-versetzen.test.ts`
 
@@ -631,7 +631,7 @@ Tests: `hallenplan-wandfront.test.ts`
 - `wandKandidaten()` – Kandidaten aus einem gerechneten Plan (Lage samt Versatz und Drehung): alle Grundplatten, Käfigblöcke und eingesetzten Volieren.
 - `wandDrehungenAnwenden()` – Drehungen in die Halle übernehmen: Grundplatten über ihre Drehung (um die eigene Mitte), Teile über ihre Front.
 
-### hallenplan.ts (332 Z.)
+### hallenplan.ts (334 Z.)
 Hallenplan: Wie stehen die Käfige in der Halle?
 
 - `planeHalle()` – Plan der Halle.
@@ -659,7 +659,7 @@ Tests: `import.test.ts`
 ### index.ts (71 Z.)
 Sammelt alle Exporte (`export * from …`).
 
-### kaefige.ts (280 Z.)
+### kaefige.ts (293 Z.)
 Käfige: Welche Käfiggröße braucht ein gemeldetes Tier, und welche Käfignummern (= Katalognummern) gehören zu welcher Größe?
 
 - `KAEFIG_TYPEN` – Feste Käfigarten.
@@ -690,6 +690,7 @@ Käfige: Welche Käfiggröße braucht ein gemeldetes Tier, und welche Käfignumm
 - `KAEFIG_MASS_STANDARD` – Ohne eigene Maße: Würfel mit der Kantenlänge nach Richtwert (Tauben die obere Grenze 40 cm).
 - `KAEFIG_FUER` – Wofür die Käfigart gedacht ist – als Erklärung neben dem Maß.
 - `kaefigMass()` – Geltendes Maß: eigenes vor Richtwert; null bei Stamm und Voliere ohne eingetragenes Maß und bei unbekannten Arten.
+- `kaefigPasst()` – Darf ein Tier, das einen Käfig `tierTyp` braucht, in einen Käfig `platzTyp`?
 - `kaefigMitBezeichnung()` – Steht die Bezeichnung vor dem Maß?
 - `kaefigName()` – Anzeige eines Käfigs mit seinem Maß („70 × 60 × 70 cm“, Breite × Tiefe × Höhe); Stamm, Voliere und eigene mit Namen davor.
 - `kaefigNameLang()` – Maß mit Verwendungszweck, für Auswahllisten: „70 × 70 × 70 cm – Hühner, Enten“.
@@ -1105,7 +1106,7 @@ Sammelt alle Exporte (`export * from …`).
 
 - `serverKasse`
 
-### server-katalog-halle.ts (83 Z.)
+### server-katalog-halle.ts (84 Z.)
 
 - `halle`
 
@@ -1309,7 +1310,7 @@ Texte der Oberfläche: serverKasse (Entscheidung 022) – Meldungen des Servers 
 
 - `serverKasse`
 
-### server-katalog-halle.ts (89 Z.)
+### server-katalog-halle.ts (90 Z.)
 
 - `halle` – Meldungen des Servers zum Hallenplan (Entscheidung 022): routers/katalog/hallenplan.ts, gemeinsam.ts, kaefige.ts, routers/hallenentwurf.ts und die …
 
@@ -1503,7 +1504,7 @@ Sammelt alle Exporte (`export * from …`).
 
 - `serverKasse`
 
-### server-katalog-halle.ts (83 Z.)
+### server-katalog-halle.ts (84 Z.)
 
 - `halle`
 
@@ -1692,7 +1693,7 @@ Sammelt alle Exporte (`export * from …`).
 
 - `serverKasse`
 
-### server-katalog-halle.ts (83 Z.)
+### server-katalog-halle.ts (84 Z.)
 
 - `halle`
 
@@ -1885,7 +1886,7 @@ Sammelt alle Exporte (`export * from …`).
 
 - `serverKasse`
 
-### server-katalog-halle.ts (83 Z.)
+### server-katalog-halle.ts (84 Z.)
 
 - `halle`
 
@@ -2075,7 +2076,7 @@ Sammelt alle Exporte (`export * from …`).
 
 - `serverKasse`
 
-### server-katalog-halle.ts (83 Z.)
+### server-katalog-halle.ts (84 Z.)
 
 - `halle`
 
@@ -2283,7 +2284,7 @@ Tests: `zuwendungsbestaetigung.test.ts`
 - `betragFelder()` – Betrag in Ziffern und Buchstaben (BMF Nr. 5).
 - `sachSaetze()` – Text der Sachzuwendung: Bezeichnung und die zutreffenden Sätze zur Herkunft und zu den Unterlagen.
 
-Weitere Tests: `abrechnung-gesamt.test.ts`, `domain.test.ts`, `einteilung-jugend.test.ts`, `fristen.test.ts`, `hallenplan-3d-umriss.test.ts`, `hallenplan-etagen.test.ts`, `hallenplan-frei.test.ts`, `hallenplan-kleine-platten.test.ts`, `hallenplan-lueckenlos.test.ts`, `hallenplan-nummerfolge.test.ts`, `hallenplan-ueberlappt.test.ts`, `kaefige-eigene.test.ts`, `katalog-gliederung.test.ts`, `katalog-sortierung.test.ts`, `oberflaeche.test.ts`, `preisbindung.test.ts`, `protokoll-maske.test.ts`, `sprachen.test.ts`, `stammdaten-gruppe.test.ts`, `stiftung.test.ts`, `zusatzpreise.test.ts`
+Weitere Tests: `abrechnung-gesamt.test.ts`, `domain.test.ts`, `einteilung-jugend.test.ts`, `fristen.test.ts`, `hallenplan-3d-umriss.test.ts`, `hallenplan-etagen.test.ts`, `hallenplan-frei.test.ts`, `hallenplan-groesserer-kaefig.test.ts`, `hallenplan-kleine-platten.test.ts`, `hallenplan-lueckenlos.test.ts`, `hallenplan-nummerfolge.test.ts`, `hallenplan-ueberlappt.test.ts`, `kaefige-eigene.test.ts`, `katalog-gliederung.test.ts`, `katalog-sortierung.test.ts`, `oberflaeche.test.ts`, `preisbindung.test.ts`, `protokoll-maske.test.ts`, `sprachen.test.ts`, `stammdaten-gruppe.test.ts`, `stiftung.test.ts`, `zusatzpreise.test.ts`
 
 ## tRPC-Prozeduren `apps/server/src/routers`
 
@@ -2868,7 +2869,7 @@ Prozeduren: katalog.nummernNachPlan, katalog.tierVersetzen, katalog.wandreiheSte
 ### hallenplan-bild-bedienung.ts (310 Z.)
 Bedienung der Hallenplan-Zeichnung: Teile greifen, ziehen und loslassen (mit Prüfung gegen Wände und andere Teile), Auswahlrahmen, Fläche aufziehen …
 
-### hallenplan-bild.tsx (489 Z.)
+### hallenplan-bild.tsx (491 Z.)
 Zeichnung des Hallenplans (`PlanBild`): Reihen, Käfige, Flächen und Objekte als SVG, Auswahl, Ziehen und Zoomen.
 
 ### hallenplan-eigenschaften.tsx (520 Z.)
@@ -2881,7 +2882,7 @@ Prozeduren: hallenentwurf.entscheiden, hallenentwurf.laden, hallenentwurf.liste,
 Entwurf des Hallenplan-Editors und alles, was ihn speichert: jede Änderung wirkt sofort im Entwurf und geht der Reihe nach an den Server (`kette`), …
 Prozeduren: katalog.halleSetzen, katalog.hallenplan, katalog.planFestschreiben, katalog.planNeuSetzen
 
-### hallenplan-geometrie.ts (570 Z.)
+### hallenplan-geometrie.ts (575 Z.)
 Reine Rechnungen des Hallenplan-Editors (ohne React): Auswahl und Teile, Lage und Versatz von Reihen, Platten und Objekten, Hindernisse (`planKoerp …
 
 ### hallenplan-grundriss.tsx (206 Z.)
@@ -2909,7 +2910,7 @@ Prozeduren: katalog.kaefigInfo
 ### hallenplan-tuer.tsx (29 Z.)
 Auswahl „Tür“ eines gewählten Eingangs oder Ausgangs (3D, Entscheidung 028): wie Wand, Glastür, Holztür oder offen.
 
-### hallenplan-uebersicht.tsx (220 Z.)
+### hallenplan-uebersicht.tsx (221 Z.)
 Anzeige unter dem Hallenplan: Legende der Zeichnung, „Platz“ (gestellt, ohne Platz, frei) und die Aufbauliste je Reihe.
 
 ### hallenplan-vorschlaege.tsx (208 Z.)
@@ -3150,7 +3151,7 @@ Je Datei: Zeilen, Beschreibung, exportierte Namen.
 - `dokumente-kasse.ts` (355 Z.) – Belege der Kasse: Kaufbeleg mit Ausgabeschein (Verkauf), Kassenbericht der Barkasse, Einzahlungsquittung und Eigenbeleg. · kaufbelegPdf, kassenberichtPdf, kassenbelegPdf
 - `dokumente.ts` (500 Z.) · bewertungskartenPdf, ausstellerUnterlagenPdf, abrechnungPdf
 - `girocode.ts` (38 Z.) – GiroCode im PDF (Entscheidung 021): QR-Code als Vektorgrafik (scharf in jedem Druck), daneben Bankverbindung und Verwendungszweck. · GIROCODE_GROESSE, qrZeichnen, giroCodeBlock
-- `hallenplan.ts` (446 Z.) – Hallenplan als PDF: genau ein Blatt DIN A4 oder A3 (Formatvorgabe der Schau, Entscheidung 029) – der Plan füllt es (Querformat, wenn die Zeichnung … · hallenplanPdf, aufbaulistePdf
+- `hallenplan.ts` (447 Z.) – Hallenplan als PDF: genau ein Blatt DIN A4 oder A3 (Formatvorgabe der Schau, Entscheidung 029) – der Plan füllt es (Querformat, wenn die Zeichnung … · hallenplanPdf, aufbaulistePdf
 - `illustrationen.ts` (31 Z.) – Historische Stiche für Titelseite und Spartenköpfe (apps/server/stiche, Quellen in QUELLEN.md). · stichBild, stichFuer
 - `katalog-anhang.ts` (152 Z.) – Katalog-PDF, Anhang: kommende Schauen, Anzeigen der Förderer und Notizseiten bis zur vollen Heftlage. · kommendeSchauenSeite, anzeigenSeiten, notizSeiten
 - `katalog-hilfen.ts` (65 Z.) – Katalog-PDF, gemeinsame Hilfen ohne PDF: Kurzvorschau-Auswahl, Anzahltexte („3 Stämme“) und der Bildnachweis (Adressen kürzen, Urheber bereinigen, … · KURZ_JE_ABTEILUNG, kurzauswahl, anzahlText, kurzeAdresse, urheberKurz, bildnachweisTeile, bildnachweis

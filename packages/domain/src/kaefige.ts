@@ -240,6 +240,19 @@ export function kaefigMass(typ: KaefigTyp, masse?: KaefigMasse | null): KaefigMa
 
 const cm = (n: number) => String(n).replace(".", ",");
 
+/**
+ * Darf ein Tier, das einen Käfig `tierTyp` braucht, in einen Käfig `platzTyp`? In den passenden immer, in einen anderen nur,
+ * wenn er in Breite, Tiefe und Höhe mindestens so groß ist (Rückmeldung 29.11.2026). Volieren nur in Volieren; ohne Maß
+ * lässt sich nichts vergleichen.
+ */
+export function kaefigPasst(tierTyp: KaefigTyp, platzTyp: KaefigTyp, masse?: KaefigMasse | null): boolean {
+  if (tierTyp === platzTyp) return true;
+  if (tierTyp === "voliere" || platzTyp === "voliere") return false;
+  const t = kaefigMass(tierTyp, masse);
+  const p = kaefigMass(platzTyp, masse);
+  return !!t && !!p && p.breite >= t.breite - 1e-6 && p.tiefe >= t.tiefe - 1e-6 && p.hoehe >= t.hoehe - 1e-6;
+}
+
 /** Steht die Bezeichnung vor dem Maß? Bei Stamm, Voliere und eigenen Arten (deren Maß dem einer festen gleichen kann). */
 export function kaefigMitBezeichnung(typ: KaefigTyp): boolean {
   return typ === "stamm" || typ === "voliere" || istEigeneKaefigart(typ);

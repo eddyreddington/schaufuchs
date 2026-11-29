@@ -207,6 +207,8 @@ export interface Rechteck {
 }
 
 export interface PlanKaefig extends PlanTier {
+  /** Käfigart des Platzes, wenn das Tier in einem größeren Käfig steht als seiner Art (sonst wie `typ`), siehe `kaefigPasst`. */
+  platzTyp?: KaefigTyp;
   /** Laufende Nummer der Grundplatte in ihrer Reihe (ab 0), auf der der Käfig steht. */
   platte?: number;
   /** Lage im Reihensystem (x quer zu den Reihen, y entlang der Reihe). */
