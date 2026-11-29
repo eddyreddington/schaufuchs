@@ -7,10 +7,11 @@ import { halleEinlieferung } from "./katalog/einlieferung";
 import { halleGesundheit } from "./katalog/gesundheit";
 import { katalogHallenplan } from "./katalog/hallenplan";
 import { katalogKaefige } from "./katalog/kaefige";
+import { katalogKaefigarten } from "./katalog/kaefigarten";
 import { katalogNummern } from "./katalog/nummern";
 
 export { HALLE_EINGABE, hallenStand, planNeuSetzenIn, planTiere } from "./katalog/gemeinsam";
 
-export const katalogRouter = router({ ...katalogKaefige, ...katalogHallenplan, ...katalogNummern });
+export const katalogRouter = router({ ...katalogKaefige, ...katalogKaefigarten, ...katalogHallenplan, ...katalogNummern });
 
 export const halleRouter = router({ ...halleEinlieferung, ...halleGesundheit });

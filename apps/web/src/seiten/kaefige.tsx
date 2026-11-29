@@ -1,4 +1,4 @@
-import { AUFSTELLER_STANDARD, verkleidungVon, type Aufsteller, ETAGEN_MAX, KAEFIG_TYP_LABEL, KAEFIG_TYPEN, kaefigeJePlatte, kaefigMass, platteFuer, kaefigName, type KaefigMasse, type KaefigTyp, type OberflaecheTexte, serverText } from "@schau/domain";
+import { AUFSTELLER_STANDARD, verkleidungVon, type Aufsteller, ETAGEN_MAX, istEigeneKaefigart, kaefigFuer, kaefigTypen, kaefigeJePlatte, kaefigMass, platteFuer, kaefigName, kaefigNameLang, type KaefigMasse, type KaefigTyp, type OberflaecheTexte, serverText } from "@schau/domain";
 import { useState, type ReactNode } from "react";
 import { BILD_TYPEN } from "../ablage";
 import { fehlerText } from "../lib";
@@ -6,6 +6,7 @@ import { useSchauId } from "../rahmen";
 import { useIstAdmin } from "../rolle";
 import { useOberflaeche, useSprache } from "../sprache";
 import { trpc, type Ausgabe } from "../trpc";
+import { EigeneKaefigartAktionen, EigeneKaefigartAnlegen } from "./kaefige-eigene";
 import { Abschnitt, Auswahl, DateiAblage, Eingabe, FehlerAnzeige, Feld, Haken, HilfeLink, Hinweis, Knopf, Laden, Leer, ReiterLeiste, ReiterTafel, Seitenkopf, Speicherleiste, useMeldung, useReiter } from "../ui";
 
 /**
@@ -15,15 +16,12 @@ import { Abschnitt, Auswahl, DateiAblage, Eingabe, FehlerAnzeige, Feld, Haken, H
  */
 /** Name einer Käfigart wie `kaefigName`, die Bezeichnung (Stamm, Voliere …) in der Sprache der Oberfläche. */
 export function kaefigNameIn(t: OberflaecheTexte, typ: KaefigTyp, masse?: KaefigMasse | null): string {
-  const name = kaefigName(typ, masse);
-  const de = KAEFIG_TYP_LABEL[typ];
-  return name.startsWith(de) ? `${t.fach.KAEFIG_TYP_LABEL[typ]}${name.slice(de.length)}` : name;
+  return kaefigName(typ, masse, t.fach);
 }
 
 /** Wie `kaefigNameLang` (Maß mit Verwendungszweck), in der Sprache der Oberfläche. */
 function kaefigNameLangIn(t: OberflaecheTexte, typ: KaefigTyp, masse?: KaefigMasse | null): string {
-  const name = kaefigNameIn(t, typ, masse);
-  return name === t.fach.KAEFIG_TYP_LABEL[typ] || typ === "stamm" || typ === "voliere" ? name : `${name} – ${t.fach.KAEFIG_FUER[typ]}`;
+  return kaefigNameLang(typ, masse, t.fach);
 }
 
 /** Reiter der Seite (im Anker der Adresse, z. B. …/kaefige#grundplatten). */
@@ -75,7 +73,7 @@ export function Kaefige() {
       />
       {tafel(
         "bedarf",
-        <Abschnitt titel={tk.masseUndBedarf}>
+        <Abschnitt titel={tk.masseUndBedarf} aktionen={istAdmin ? <EigeneKaefigartAnlegen schauId={schauId} /> : undefined}>
           <div className="overflow-x-auto">
             <table className="tabelle">
               <thead>
@@ -94,8 +92,8 @@ export function Kaefige() {
                     <td>
                       <MassZelle schauId={schauId} typ={x.typ as KaefigTyp} masse={d.masse} label={kaefigNameIn(t, x.typ as KaefigTyp, d.masse)} darf={istAdmin} />
                     </td>
-                    <td className="text-sm">{t.fach.KAEFIG_FUER[x.typ as KaefigTyp]}</td>
-                    <td className="text-sm text-grau">{t.fach.KAEFIG_RICHTWERT[x.typ as KaefigTyp]}</td>
+                    <td className="text-sm">{kaefigFuer(x.typ, d.masse, t.fach)}</td>
+                    <td className="text-sm text-grau">{istEigeneKaefigart(x.typ) ? t.halle.eigeneKaefige.eigen : t.fach.KAEFIG_RICHTWERT[x.typ]}</td>
                     <td className="text-right">{x.gemeldet}</td>
                     <td className="text-right">{x.bestaetigt}</td>
                     <td>{x.nummern || "–"}</td>
@@ -167,7 +165,7 @@ export function Kaefige() {
                           className="max-w-64"
                         >
                           <option value="">{tk.automatisch(kaefigNameLangIn(t, r.auto, d.masse))}</option>
-                          {KAEFIG_TYPEN.filter((x) => x !== "stamm" && x !== "voliere" && x !== r.auto).map((x) => (
+                          {kaefigTypen(d.masse).filter((x) => x !== "stamm" && x !== "voliere" && x !== r.auto).map((x) => (
                             <option key={x} value={x}>{kaefigNameLangIn(t, x, d.masse)}</option>
                           ))}
                         </Auswahl>
@@ -218,6 +216,14 @@ function MassZelle({ schauId, typ, masse, label, darf }: { schauId: number; typ:
     onError: (e) => meldung(fehlerText(e), "fehler"),
   });
   const zahl = (x: string) => Number(x.replace(",", "."));
+  // Eigene Art: Name und Maß ändern im Dialog, kein Richtwert.
+  if (istEigeneKaefigart(typ))
+    return (
+      <span className="flex flex-wrap items-center gap-2">
+        <span className="font-bold">{label}</span>
+        {darf && <EigeneKaefigartAktionen schauId={schauId} typ={typ} masse={masse} />}
+      </span>
+    );
   if (!offen)
     return (
       <span className="flex flex-wrap items-center gap-2">

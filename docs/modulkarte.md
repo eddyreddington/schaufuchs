@@ -376,11 +376,10 @@ Tests: `hallenplan-entfernen.test.ts`
 - `plattenStand()` – Kennzeichen der Grundplatten eines Plans (je Reihe Lage, Länge und Käfigart jeder Platte).
 - Typen: `EntfernenErgebnis`
 
-### hallenplan-fehlend.ts (163 Z.)
+### hallenplan-fehlend.ts (161 Z.)
 Tiere ohne Platz im Hallenplan, nach Käfiggröße zusammengefasst: wie viele, welche (Katalognummer und Rasse, ohne Aussteller) und was sich einsetze …
 Tests: `hallenplan-fehlend.test.ts`
 
-- `KAEFIGBLOCK_TYPEN` – Käfigarten, für die es im Editor einen Käfigblock gibt.
 - `fehlendeKaefige()` – Tiere ohne Platz je Käfiggröße, in der Reihenfolge, in der die Größen zuerst vorkommen.
 - `freieStelle()` – Freier Platz für ein neues Teil der Größe `groesse`: möglichst nah an `start` (Raster `schritt`, ringförmig nach außen), ganz in der Halle und auf …
 - `Einsatz` (Typ) – Ein Teil, das „fehlende Käfige einsetzen“ in die Halle stellt (wie `HallenObjekt`, ohne id).
@@ -388,11 +387,13 @@ Tests: `hallenplan-fehlend.test.ts`
 - `fehlendeEinsetzen()` – Stellen für die fehlenden Käfige: Käfigblöcke (bzw. Volieren) nur in die nutzbaren Abschnitte der Reihen – dort, wo die Planung selbst Platten stel …
 - Typen: `FehlendeKaefige`
 
-### hallenplan-fest.ts (248 Z.)
+### hallenplan-fest.ts (278 Z.)
 Hallenplan – fester Plan: was beim Festschreiben gilt (`festGeometrie`), Festschreiben des gerechneten Plans, Belegung eines Käfigblocks und die Re …
 
 - `blockBelegung()` – Belegung eines Käfigblocks je Platz (Tier-Id, null = frei), ohne freie Plätze am Ende.
+- `festeTypen()` – Käfigarten der Platten und Plätze in den Reihen eines festen Plans.
 - `festGeometrie()` – Was beim Festschreiben gilt: Hallenmaße, Reihen und Käfigmaße (nicht Flächen oder eingesetzte Teile).
+- `festVeraltet()` – Passt der feste Plan nicht mehr zu Halle und Käfigmaßen?
 - `festschreiben()` – Den gerechneten Plan festschreiben (aus `planeHalle` ohne festen Plan).
 - `planeFest()` – Fester Plan: die Plätze bleiben, wo sie sind.
 
@@ -517,7 +518,7 @@ Tests: `hallenplan-tueren.test.ts`
 - `tuerAufbau()` – Tür in einer Öffnung `breite` × `hoehe` (cm): ab `ZWEIFLUEGELIG_AB` (oder wie `fluegel` sagt) zwei gleiche Flügel mit den Griffen zur Mitte, sonst …
 - Typen: `TuerArt`
 
-### hallenplan-typen.ts (360 Z.)
+### hallenplan-typen.ts (362 Z.)
 Hallenplan – Datentypen: Halle mit Flächen und eingesetzten Teilen, Rechteck und Blickrichtung, gerechneter Plan (Reihen, Platten, Käfige, freie Pl …
 
 - `NummerFolge` (Typ) – Einstellung „Nach Plan nummerieren“ (Rückmeldung 22.11.2026).
@@ -655,26 +656,42 @@ Tests: `import.test.ts`
 ### index.ts (71 Z.)
 Sammelt alle Exporte (`export * from …`).
 
-### kaefige.ts (174 Z.)
+### kaefige.ts (280 Z.)
 Käfige: Welche Käfiggröße braucht ein gemeldetes Tier, und welche Käfignummern (= Katalognummern) gehören zu welcher Größe?
 
-- `KAEFIG_TYPEN`
+- `KAEFIG_TYPEN` – Feste Käfigarten.
+- `EigenerKaefigTyp` (Typ) – Eigene Käfigart einer Schau: steht mit Name und Maß in den Käfigmaßen (`KaefigMasse`) unter diesem Schlüssel.
+- `EIGENE_KAEFIGARTEN_MAX` – Höchstens so viele eigene Käfigarten je Schau.
+- `KAEFIG_TYP_MUSTER` – Schlüssel einer Käfigart: feste Art oder `eigen-` mit 1 bis 12 Kleinbuchstaben oder Ziffern.
+- `istKaefigTyp()`
+- `istEigeneKaefigart()`
 - `KAEFIG_TYP_LABEL`
 - `KAEFIG_TYP_MEHRZAHL` – Mehrzahl der Käfigarten („34 Taubenkäfige“).
+- `eigeneKaefigarten()` – Eigene Käfigarten der Schau nach Namen – nur Einträge mit Namen (ein Maß allein ist keine Art).
+- `kaefigTypen()` – Alle Käfigarten der Schau: die festen, dann die eigenen.
+- `kaefigblockTypen()` – Käfigarten, die als Käfigblock auf Grundplatten stehen: alle außer der Voliere.
+- `kaefigartBekannt()` – Gibt es diese Käfigart in der Schau?
+- `neueKaefigartId()` – Kennung für eine neue eigene Käfigart: zufällig (10 Zeichen), nie eine schon vergebene.
+- `KaefigTexte` (Typ) – Bezeichnungen der festen Arten in einer Sprache (die Oberfläche gibt `t.fach` mit, sonst Deutsch).
+- `kaefigBezeichnung()` – Bezeichnung einer Käfigart in der Einzahl („Taubenkäfig“, bei eigenen ihr Name).
+- `kaefigMehrzahl()` – Bezeichnung in der Mehrzahl; bei eigenen ohne Mehrzahl der Name.
+- `kaefigFuer()` – Wofür die Käfigart gedacht ist (fest: `KAEFIG_FUER`, eigen: eingetragen, sonst leer).
+- `kaefigFolgeVoll()` – Reihenfolge der Käfigblöcke vollständig: unbekannte Arten fallen weg, eigene, die fehlen, kommen hinten dazu.
 - `kaefigAnzahl()` – Anzahl mit Käfigart und Maß (Breite × Tiefe × Höhe): „34 Taubenkäfige (40 × 40 × 40 cm)“, ohne Maß nur die Art.
 - `KaefigRegel` (Typ) – Abweichende Käfiggröße für eine Rasse (gilt für Einzeltiere), z. B. Fasane im Großkäfig.
 - `kaefigTyp()` – Käfiggröße eines Eintrags.
 - `nummernBereiche()` – Käfignummern kurz: „1–40, 52, 55–60, 100a, 100b“.
 - `KAEFIG_RICHTWERT` – Richtwerte für Ausstellungskäfige (Innenmaß, Kantenlänge, ein Tier) nach den BMEL-Leitlinien zur Ausrichtung von Tierbörsen (2006), die Veterinäräm …
 - `KaefigMass` (Typ) – Maß eines Käfigs in cm (Innenmaß): Breite (Front), Tiefe, Höhe.
-- `KaefigMasse` (Typ) – Maße der eigenen Käfige je Käfigart.
+- `KaefigMasse` (Typ) – Maße der Käfige je Käfigart.
 - `KAEFIG_MASS_STANDARD` – Ohne eigene Maße: Würfel mit der Kantenlänge nach Richtwert (Tauben die obere Grenze 40 cm).
 - `KAEFIG_FUER` – Wofür die Käfigart gedacht ist – als Erklärung neben dem Maß.
-- `kaefigMass()` – Geltendes Maß: eigenes vor Richtwert; null bei Stamm und Voliere ohne eingetragenes Maß.
-- `kaefigName()` – Anzeige eines Käfigs mit seinem Maß („70 × 60 × 70 cm“, Breite × Tiefe × Höhe); Stamm und Voliere mit Namen davor.
+- `kaefigMass()` – Geltendes Maß: eigenes vor Richtwert; null bei Stamm und Voliere ohne eingetragenes Maß und bei unbekannten Arten.
+- `kaefigMitBezeichnung()` – Steht die Bezeichnung vor dem Maß?
+- `kaefigName()` – Anzeige eines Käfigs mit seinem Maß („70 × 60 × 70 cm“, Breite × Tiefe × Höhe); Stamm, Voliere und eigene mit Namen davor.
 - `kaefigNameLang()` – Maß mit Verwendungszweck, für Auswahllisten: „70 × 70 × 70 cm – Hühner, Enten“.
 - `kaefigVorschlag()` – Vorschlag für eine Rasse, wenn er von der automatischen Größe abweicht – sonst null.
-- Typen: `KaefigTyp`, `KaefigVorschlag`
+- Typen: `FesterKaefigTyp`, `KaefigTyp`, `KaefigVorschlag`
 
 ### katalog-typografie.ts (86 Z.)
 Typografie des gedruckten Katalogs (Entscheidung 032): genau eine Schriftfamilie je Katalog – die gewählte – für Titel, Köpfe, Fließtext, Tabellen …
@@ -979,7 +996,7 @@ Sammelt alle Exporte (`export * from …`).
 
 - `halleWerkzeuge`
 
-### halle.ts (230 Z.)
+### halle.ts (249 Z.)
 
 - `halle`
 
@@ -1085,7 +1102,7 @@ Sammelt alle Exporte (`export * from …`).
 
 - `serverKasse`
 
-### server-katalog-halle.ts (69 Z.)
+### server-katalog-halle.ts (83 Z.)
 
 - `halle`
 
@@ -1172,7 +1189,7 @@ Bezeichnungen aus der Fachlogik (`@schau/domain`), wie die Oberfläche sie zeigt
 
 - `halleWerkzeuge` – Texte der Oberfläche: halleWerkzeuge (Entscheidung 022) – Werkzeugleiste, Befehle und Aktionen des Hallenplan-Editors, kleine Teile (Tiere ohne Pla …
 
-### halle.ts (229 Z.)
+### halle.ts (248 Z.)
 
 - `halle` – Texte der Oberfläche: halle – Seiten „Käfige“ und „Hallenplan“ mit den Eigenschaften im Editor (Entscheidung 022).
 
@@ -1289,7 +1306,7 @@ Texte der Oberfläche: serverKasse (Entscheidung 022) – Meldungen des Servers 
 
 - `serverKasse`
 
-### server-katalog-halle.ts (74 Z.)
+### server-katalog-halle.ts (89 Z.)
 
 - `halle` – Meldungen des Servers zum Hallenplan (Entscheidung 022): routers/katalog/hallenplan.ts, gemeinsam.ts, kaefige.ts, routers/hallenentwurf.ts und die …
 
@@ -1378,7 +1395,7 @@ Texte der Oberfläche: vorlagen (Entscheidung 022) – Druckvorlagen (Bewertungs
 
 - `halleWerkzeuge`
 
-### halle.ts (229 Z.)
+### halle.ts (248 Z.)
 
 - `halle`
 
@@ -1483,7 +1500,7 @@ Sammelt alle Exporte (`export * from …`).
 
 - `serverKasse`
 
-### server-katalog-halle.ts (69 Z.)
+### server-katalog-halle.ts (83 Z.)
 
 - `halle`
 
@@ -1567,7 +1584,7 @@ Sammelt alle Exporte (`export * from …`).
 
 - `halleWerkzeuge`
 
-### halle.ts (229 Z.)
+### halle.ts (248 Z.)
 
 - `halle`
 
@@ -1672,7 +1689,7 @@ Sammelt alle Exporte (`export * from …`).
 
 - `serverKasse`
 
-### server-katalog-halle.ts (69 Z.)
+### server-katalog-halle.ts (83 Z.)
 
 - `halle`
 
@@ -1760,7 +1777,7 @@ Sammelt alle Exporte (`export * from …`).
 
 - `halleWerkzeuge`
 
-### halle.ts (229 Z.)
+### halle.ts (248 Z.)
 
 - `halle`
 
@@ -1865,7 +1882,7 @@ Sammelt alle Exporte (`export * from …`).
 
 - `serverKasse`
 
-### server-katalog-halle.ts (69 Z.)
+### server-katalog-halle.ts (83 Z.)
 
 - `halle`
 
@@ -1949,7 +1966,7 @@ Sammelt alle Exporte (`export * from …`).
 
 - `halleWerkzeuge`
 
-### halle.ts (231 Z.)
+### halle.ts (250 Z.)
 
 - `halle`
 
@@ -2055,7 +2072,7 @@ Sammelt alle Exporte (`export * from …`).
 
 - `serverKasse`
 
-### server-katalog-halle.ts (69 Z.)
+### server-katalog-halle.ts (83 Z.)
 
 - `halle`
 
@@ -2263,7 +2280,7 @@ Tests: `zuwendungsbestaetigung.test.ts`
 - `betragFelder()` – Betrag in Ziffern und Buchstaben (BMF Nr. 5).
 - `sachSaetze()` – Text der Sachzuwendung: Bezeichnung und die zutreffenden Sätze zur Herkunft und zu den Unterlagen.
 
-Weitere Tests: `abrechnung-gesamt.test.ts`, `domain.test.ts`, `einteilung-jugend.test.ts`, `fristen.test.ts`, `hallenplan-3d-umriss.test.ts`, `hallenplan-etagen.test.ts`, `hallenplan-frei.test.ts`, `hallenplan-lueckenlos.test.ts`, `hallenplan-nummerfolge.test.ts`, `hallenplan-ueberlappt.test.ts`, `katalog-gliederung.test.ts`, `katalog-sortierung.test.ts`, `oberflaeche.test.ts`, `preisbindung.test.ts`, `protokoll-maske.test.ts`, `sprachen.test.ts`, `stammdaten-gruppe.test.ts`, `stiftung.test.ts`, `zusatzpreise.test.ts`
+Weitere Tests: `abrechnung-gesamt.test.ts`, `domain.test.ts`, `einteilung-jugend.test.ts`, `fristen.test.ts`, `hallenplan-3d-umriss.test.ts`, `hallenplan-etagen.test.ts`, `hallenplan-frei.test.ts`, `hallenplan-lueckenlos.test.ts`, `hallenplan-nummerfolge.test.ts`, `hallenplan-ueberlappt.test.ts`, `kaefige-eigene.test.ts`, `katalog-gliederung.test.ts`, `katalog-sortierung.test.ts`, `oberflaeche.test.ts`, `preisbindung.test.ts`, `protokoll-maske.test.ts`, `sprachen.test.ts`, `stammdaten-gruppe.test.ts`, `stiftung.test.ts`, `zusatzpreise.test.ts`
 
 ## tRPC-Prozeduren `apps/server/src/routers`
 
@@ -2365,7 +2382,7 @@ Druckvorlagen (vorerst Bewertungskarte): Vorlagen des Vereins anlegen, ändern, 
 - `druckvorlage.briefSpeichern` mutation · admin
 - `druckvorlage.serienbriefAnzahl` query · admin – Wie viele Empfänger ein Serienbrief mit dieser Auswahl hätte (vor dem Erzeugen anzeigen).
 
-### routers/hallenentwurf.ts (181 Z.) → `hallenentwurf`
+### routers/hallenentwurf.ts (184 Z.) → `hallenentwurf`
 Entwürfe des Hallenplans (Entscheidung 017): den aktuellen Plan einer Schau als Entwurf speichern, einen Entwurf (oder einen archivierten aus einer …
 
 - `hallenentwurf.liste` query · angemeldet – Entwürfe dieser Schau und das Archiv des Vereins (neueste zuerst).
@@ -2428,7 +2445,7 @@ Kasse: Tierverkauf, Abrechnung und Auszahlung, SEPA-Sammelüberweisung und Kasse
 
 Setzt Teile zu einem Router zusammen.
 
-### routers/katalog/einlieferung.ts (303 Z.) → `halle`
+### routers/katalog/einlieferung.ts (307 Z.) → `halle`
 Einlieferung in der Halle: Ringnummer, Käfig je Tier, Suche, Status (Einlieferung, Ausgabe), Impfnachweise.
 
 - `halle.ringnummerSetzen` mutation · angemeldet – Ringnummer bei der Einlieferung nach der Ringkarte eintragen (Kennzeichnung für Kaufbeleg und Veterinärliste).
@@ -2437,7 +2454,7 @@ Einlieferung in der Halle: Ringnummer, Käfig je Tier, Suche, Status (Einlieferu
 - `halle.statusSetzen` mutation · angemeldet
 - `halle.vetSetzen` mutation · angemeldet – Nachweise bei der Einlieferung: ND-Impfung (Hühner, Puten), PMV-Impfung (Tauben), Untersuchung Wassergeflügel.
 
-### routers/katalog/gemeinsam.ts (264 Z.)
+### routers/katalog/gemeinsam.ts (281 Z.)
 Gemeinsames für Katalog und Hallenplan: Eingabe der Halle (Schemas), Grundriss prüfen, Plan neu setzen, Tiere für den Plan.
 
 Keine Prozeduren (Hilfen für die Router).
@@ -2449,7 +2466,7 @@ Gesundheitsjournal in der Halle: Liste, Eintrag erfassen, Sperre aufheben.
 - `halle.gesundheitErfassen` mutation · angemeldet
 - `halle.gesundheitFreigeben` mutation · admin – Sperre aufheben (z. B. Tierarzt gibt Entwarnung) – nur die Ausstellungsleitung; der Eintrag bleibt im Journal.
 
-### routers/katalog/hallenplan.ts (343 Z.) → `katalog`
+### routers/katalog/hallenplan.ts (347 Z.) → `katalog`
 Hallenplan: Plan und Stellvorschläge, festschreiben, neu setzen, Tier versetzen, Käfiginfo, Halle speichern, Wandreihe.
 
 - `katalog.hallenplan` query · angemeldet – Hallenplan: alle gemeldeten Tiere (offen und bestätigt) mit Käfig in Katalogfolge (Käfignummern) auf die Reihen der Halle verteilt; dazu die Preisr …
@@ -2463,7 +2480,14 @@ Hallenplan: Plan und Stellvorschläge, festschreiben, neu setzen, Tier versetzen
 - `katalog.halleSetzen` mutation · admin – Halle für den Hallenplan festlegen (Maße in cm).
 - `katalog.wandreiheStellen` mutation · admin – Einzelreihe an einer Wand (die Ausstellungsleitung hat eine Reihe an die Wand gezogen): dort steht dann eine Einzelreihe, die übrigen Reihen ordnen …
 
-### routers/katalog/kaefige.ts (219 Z.) → `katalog`
+### routers/katalog/kaefigarten.ts (123 Z.) → `katalog`
+Eigene Käfigarten (Entscheidung 038): anlegen, ändern, entfernen.
+
+- `katalog.kaefigartAnlegen` mutation · admin
+- `katalog.kaefigartAendern` mutation · admin
+- `katalog.kaefigartEntfernen` mutation · admin – Nur, wenn nichts mehr auf die Art verweist; ihre Angaben in der Halle und in der Blockfolge fallen mit weg.
+
+### routers/katalog/kaefige.ts (225 Z.) → `katalog`
 Käfige und Grundplatten: Käfigbedarf, Aufsteller und Sockelbild, Grundplatten, Käfigregeln und -maße.
 
 - `katalog.kaefigbedarf` query · angemeldet – Käfigbedarf: je Käfiggröße die gemeldeten und bestätigten Tiere (ohne fehlende) und die Käfignummern (= Katalognummern) der bestätigten.
@@ -2494,7 +2518,7 @@ Katalognummern: Liste, Stand des Hallenplans, Nummern vergeben, nach Hallenplan 
 - `katalogGestaltung.beitragLoeschen` mutation · admin
 - `katalogGestaltung.beitraegeOrdnen` mutation · admin – Neue Reihenfolge einer Art (Grußworte, Anzeigen, Seiten) als Liste der IDs.
 
-### routers/katalog.ts (16 Z.)
+### routers/katalog.ts (17 Z.)
 Katalog und Halle.
 
 Setzt Teile zu einem Router zusammen.
@@ -2595,7 +2619,7 @@ Schau anlegen (leer oder aus einer Vorlage), Demodaten einer Testschau, Schau l�
 - `schau.alsTestschau` mutation · admin – Eine bestehende Schau als Testschau kennzeichnen (z. B. eine zum Üben angelegte mit Demo-Meldungen): ihre Aussteller werden Test-Aussteller und ver …
 - `schau.testschauVorschau` query · admin – Vor dem Kennzeichnen: wer würde Test-Aussteller, wer ist echt (und verhindert es)?
 
-### routers/schau/einstellungen.ts (273 Z.) → `schau`
+### routers/schau/einstellungen.ts (275 Z.) → `schau`
 Einstellungen einer Schau: Felder speichern, Reihenfolge der Katalognummern, Teilschauen und Notenskala.
 
 - `schau.aktualisieren` mutation · admin
@@ -2741,7 +2765,7 @@ Prozeduren: druckvorlage.liste, druckvorlage.speichern, druckvorlage.vorgabe
 ### einladung.tsx (101 Z.) – `/einladung`
 Prozeduren: auth.einladungAnnehmen, auth.einladungPruefen, auth.status
 
-### einlieferung.tsx (521 Z.) – `/schau/:schauId/einlieferung`
+### einlieferung.tsx (516 Z.) – `/schau/:schauId/einlieferung`
 Prozeduren: auth.status, halle.gesundheit, halle.gesundheitErfassen, halle.gesundheitFreigeben, halle.kaefigSetzen, halle.ringnummerSetzen, halle.statusSetzen, halle.suche, halle.vetSetzen, meldung.zahlungErfassen, schau.get
 
 ### einstellungen-druck.tsx (147 Z.)
@@ -2756,7 +2780,7 @@ Prozeduren: schau.notenskalaSetzen
 ### einstellungen-preise.tsx (263 Z.)
 Prozeduren: schau.gebuehrenSetzen, schau.preisartLoeschen, schau.preisartSpeichern
 
-### einstellungen-stammangaben.tsx (362 Z.)
+### einstellungen-stammangaben.tsx (366 Z.)
 Prozeduren: schau.aktualisieren, schau.get, stammdaten.versionen
 
 ### einstellungen-teilschauen.tsx (73 Z.)
@@ -2832,7 +2856,7 @@ Käfige im Editor ausrichten, wenn sie gestellt werden (ohne React): nach Versch
 ### hallenplan-aussehen.tsx (107 Z.)
 Abschnitt „Aussehen (3D)“ in den Eigenschaften der Halle (Entscheidung 028).
 
-### hallenplan-befehle.ts (289 Z.)
+### hallenplan-befehle.ts (292 Z.)
 Befehle des Hallenplan-Editors, die über den Entwurf hinausgehen: Rückgängig/Wiederholen, Tier versetzen, nach Plan nummerieren, Einstellungen der …
 Prozeduren: katalog.nummernNachPlan, katalog.tierVersetzen, katalog.wandreiheStellen
 
@@ -2854,7 +2878,7 @@ Prozeduren: hallenentwurf.entscheiden, hallenentwurf.laden, hallenentwurf.liste,
 Entwurf des Hallenplan-Editors und alles, was ihn speichert: jede Änderung wirkt sofort im Entwurf und geht der Reihe nach an den Server (`kette`), …
 Prozeduren: katalog.halleSetzen, katalog.hallenplan, katalog.planFestschreiben, katalog.planNeuSetzen
 
-### hallenplan-geometrie.ts (574 Z.)
+### hallenplan-geometrie.ts (570 Z.)
 Reine Rechnungen des Hallenplan-Editors (ohne React): Auswahl und Teile, Lage und Versatz von Reihen, Platten und Objekten, Hindernisse (`planKoerp …
 
 ### hallenplan-grundriss.tsx (206 Z.)
@@ -2875,7 +2899,7 @@ Eingabefelder der Hallen-Eigenschaften: Zahl mit Einheit, Übernahme mit Enter, 
 ### hallenplan-speichern.ts (24 Z.)
 Knopf „Speichern“ und Speicheranzeige im Hallenplan (Seite hallenplan.tsx).
 
-### hallenplan-teile.tsx (269 Z.)
+### hallenplan-teile.tsx (262 Z.)
 Kleine Teile des Hallenplans: Muster und Legende, Tiere ohne Platz, Sparten in den Reihen, Angaben zu einem Käfig, Schalter „Automatisch planen“.
 Prozeduren: katalog.kaefigInfo
 
@@ -2910,7 +2934,11 @@ Prozeduren: auth.status
 ### import.tsx (432 Z.) – `/import`
 Prozeduren: datenimport.laeufe, datenimport.lesen, datenimport.pruefen, datenimport.uebernehmen, datenimport.zuruecknehmen, schau.liste
 
-### kaefige.tsx (533 Z.) – `/schau/:schauId/kaefige`
+### kaefige-eigene.tsx (131 Z.)
+Eigene Käfigarten (Entscheidung 038): anlegen, ändern (Name, Mehrzahl, Zweck, Maß) und entfernen – auf der Seite „Käfige“, nur für die Ausstellungs …
+Prozeduren: katalog.kaefigartAendern, katalog.kaefigartAnlegen, katalog.kaefigartEntfernen
+
+### kaefige.tsx (539 Z.) – `/schau/:schauId/kaefige`
 Prozeduren: katalog.aufstellerSetzen, katalog.kaefigMassSetzen, katalog.kaefigRegelSetzen, katalog.kaefigbedarf, katalog.plattenSetzen, katalog.sockelBildEntfernen, katalog.sockelBildSetzen
 
 ### kassenbuch.tsx (337 Z.) – `/schau/:schauId/kassenbuch`
@@ -3315,6 +3343,7 @@ Laufen nacheinander gegen eine Datenbank (Einstieg `apps/server/src/ablauf.test.
 - `90-meldung-stammsatz-geld.ts` (173 Z.) – Online-Meldung an einen vorhandenen Stammsatz (Entscheidung 034): kein Zugangslink in der Antwort, die Meldung gilt erst nach Bestätigung über den …
 - `91-anmeldung-haertung.ts` (232 Z.) – Anmeldung: Langzeitgrenze für den zweiten Faktor mit Hinweismail, Notfallcodes mit Schlüssel, Gerätekennzeichen gegen Aussperren hinter derselben A …
 - `92-betrieb-gesund-einrichtung.ts` (72 Z.) – Betrieb: Was `/api/gesund` Besuchern über den Proxy zeigt (Entscheidung 024, Nachtrag) und die Ersteinrichtung im Browser ohne gesetzten EINRICHTUN …
+- `93-eigene-kaefigarten.ts` (102 Z.) – Eigene Käfigarten (Entscheidung 038): anlegen, ändern, wählen, im Plan, entfernen, Übernahme in die nächste Schau.
 - `kontext.ts` (55 Z.) – Gemeinsamer Zustand und Hilfen für den Schau-Ablauf (ablauf.test.ts und die Teile in diesem Ordner).
 - `sperren-hilfe.ts` (36 Z.) – Hilfen für Tests zum gleichzeitigen Arbeiten (Entscheidung 033): statt fester Wartezeit nachsehen, ob die Gegenseite tatsächlich auf eine Sperre wa …
 - Außerdem: `einteilung.test.ts`, `veterinaeraemter.test.ts`

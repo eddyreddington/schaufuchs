@@ -124,3 +124,4 @@ import "./tests/89-verklemmungen";
 import "./tests/90-meldung-stammsatz-geld";
 import "./tests/91-anmeldung-haertung";
 import "./tests/92-betrieb-gesund-einrichtung";
+import "./tests/93-eigene-kaefigarten";

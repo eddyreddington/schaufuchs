@@ -1,5 +1,5 @@
 /** Gemeinsames für Katalog und Hallenplan: Eingabe der Halle (Schemas), Grundriss prüfen, Plan neu setzen, Tiere für den Plan. */
-import { aussehenBereinigt, flaecheBereinigt, nummerFolgeBereinigt, TUER_ARTEN, FIRST_HOEHE_MAX, HALLEN_BOEDEN, PRALLWAND_HOEHE_MAX, WAND_HOEHE_MAX, WAND_HOEHE_MIN, istRechteckUmriss, pruefeHallenUmriss, pruefeUmriss, umrissNormal, ETAGEN_MAX, etagenNormal, neuSetzen, halleZumNeuSetzen, type Halle, formatKatalognummer, halleSchluessel, type KaefigRegel, stabilerText, GRUNDPLATTE_STANDARD, HAUPTGANG_STANDARD, KAEFIG_TYPEN, kaefigTyp, vergleicheFolge, type PlanTier, type KaefigTyp, type SortierSchritt, planeHalle, richterImPlan, hallenStandVon } from "@schau/domain";
+import { aussehenBereinigt, flaecheBereinigt, nummerFolgeBereinigt, TUER_ARTEN, FIRST_HOEHE_MAX, HALLEN_BOEDEN, PRALLWAND_HOEHE_MAX, WAND_HOEHE_MAX, WAND_HOEHE_MIN, istRechteckUmriss, pruefeHallenUmriss, pruefeUmriss, umrissNormal, ETAGEN_MAX, etagenNormal, neuSetzen, halleZumNeuSetzen, type Halle, formatKatalognummer, halleSchluessel, type KaefigRegel, stabilerText, GRUNDPLATTE_STANDARD, HAUPTGANG_STANDARD, KAEFIG_TYPEN, kaefigFolgeVoll, EIGENE_KAEFIGARTEN_MAX, istKaefigTyp, kaefigartBekannt, type KaefigMasse, kaefigTyp, vergleicheFolge, type PlanTier, type KaefigTyp, type SortierSchritt, planeHalle, richterImPlan, hallenStandVon } from "@schau/domain";
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, type Tx } from "../../db/client";
@@ -9,15 +9,27 @@ import { einteilTier, ladeRegeln } from "../../services/einteilung";
 import { protokolliere } from "../../services/protokoll";
 import { fehler, ladeSchau } from "../../trpc";
 
+/** Schlüssel einer Käfigart: feste Art oder eigene (`eigen-…`, Entscheidung 038). Ob es die eigene gibt, prüft `pruefeKaefigarten`. */
+export const KAEFIG_TYP = z.custom<KaefigTyp>((v) => istKaefigTyp(v), { message: "Unbekannte Käfigart." });
+
+/** Angabe je Käfigart; höchstens so viele Schlüssel, wie es Käfigarten geben kann. */
+export function jeKaefigTyp<T extends z.ZodType>(wert: T) {
+  // Leere Werte erlaubt: der Editor schickt ein geleertes Feld als undefined (superjson), das heißt „Vorgabe“.
+  return z.partialRecord(KAEFIG_TYP, wert.optional()).refine((o) => Object.keys(o).length <= KAEFIG_TYPEN.length + EIGENE_KAEFIGARTEN_MAX, "Zu viele Käfigarten.");
+}
+
+/** Wirft, wenn eine eigene Käfigart in der Schau nicht (mehr) angelegt ist – etwa aus einem veralteten Browserfenster. */
+export function pruefeKaefigarten(typen: Iterable<KaefigTyp | null | undefined>, masse: KaefigMasse | null | undefined): void {
+  for (const t of typen) if (t && !kaefigartBekannt(t, masse)) throw fehler("BAD_REQUEST", "Diese Käfigart gibt es in der Schau nicht (mehr). Bitte die Seite neu laden.");
+}
+
+/** Alle Käfigarten, die eine eingegebene Halle nennt: Käfigblöcke und Angaben je Art (Platten, Käfige je Platte, Etagen). */
+export function kaefigartenDerHalle(h: { objekte?: { typ?: KaefigTyp }[]; jePlatte?: object; plattenMass?: object; etagen?: object }): KaefigTyp[] {
+  return [...(h.objekte ?? []).map((o) => o.typ), ...[h.jePlatte, h.plattenMass, h.etagen].flatMap((x) => Object.keys(x ?? {}))].filter(istKaefigTyp);
+}
+
 /** Grundplatte je Käfigart (cm); eine Art ohne Angabe nimmt die Vorgabe. */
-export const PLATTEN_MASS = z
-  .object(
-    Object.fromEntries(KAEFIG_TYPEN.map((t) => [t, z.object({ laenge: z.number().min(20).max(1000), tiefe: z.number().min(20).max(300) }).optional()])) as Record<
-      (typeof KAEFIG_TYPEN)[number],
-      z.ZodOptional<z.ZodObject<{ laenge: z.ZodNumber; tiefe: z.ZodNumber }>>
-    >,
-  )
-  .strict();
+export const PLATTEN_MASS = jeKaefigTyp(z.object({ laenge: z.number().min(20).max(1000), tiefe: z.number().min(20).max(300) }));
 
 /** Etagen einer Halle aus der Eingabe, sonst die gespeicherten; keine (nur eine Etage) = kein Feld. */
 export function etagenAus(eingabe: Partial<Record<string, number>> | undefined, gespeichert: { etagen?: Partial<Record<string, number>> } | null | undefined): { etagen?: Partial<Record<KaefigTyp, number>> } {
@@ -26,7 +38,10 @@ export function etagenAus(eingabe: Partial<Record<string, number>> | undefined, 
 }
 
 /** Käfige übereinander je Käfigart (1 bis 4; fehlend = eine Etage). */
-export const ETAGEN = z.object(Object.fromEntries(KAEFIG_TYPEN.map((t) => [t, z.number().int().min(1).max(ETAGEN_MAX).optional()])) as Record<(typeof KAEFIG_TYPEN)[number], z.ZodOptional<z.ZodNumber>>).strict();
+export const ETAGEN = jeKaefigTyp(z.number().int().min(1).max(ETAGEN_MAX));
+
+/** Käfige je Grundplatte je Käfigart (fehlend = automatisch). */
+export const JE_PLATTE = jeKaefigTyp(z.number().int().min(1).max(20));
 
 /** Eingabe einer Halle (cm), wie sie gespeichert wird – auch für Stellvorschläge zu einer noch nicht gespeicherten Halle. */
 /** Ein Käfigplatz im festen Plan: in einer Reihe (Lage im Reihensystem) oder in einem Käfigblock (Platz ab 0). */
@@ -50,7 +65,7 @@ export const HALLE_EINGABE = z.object({
   restPlaetze: z.enum(["frei", "naechsteArt"]).optional(),
   hauptgang: z.object({ breite: z.number().min(0).max(2000), lage: z.enum(["anfang", "ende", "beide", "mitte", "keiner"]) }).default(HAUPTGANG_STANDARD),
   platte: z.object({ laenge: z.number().min(50).max(1000), tiefe: z.number().min(30).max(300) }).default(GRUNDPLATTE_STANDARD),
-  jePlatte: z.object(Object.fromEntries(KAEFIG_TYPEN.map((t) => [t, z.number().int().min(1).max(20).optional()])) as Record<(typeof KAEFIG_TYPEN)[number], z.ZodOptional<z.ZodNumber>>).strict().default({}),
+  jePlatte: JE_PLATTE.default({}),
   /** Fehlt die Angabe, bleibt das gespeicherte Plattenmaß je Käfigart (es wird unter „Käfige“ gepflegt). */
   plattenMass: PLATTEN_MASS.optional(),
   /** Etagen je Käfigart; fehlt die Angabe, bleiben die gespeicherten (sie werden unter „Käfige“ gepflegt). */
@@ -74,7 +89,7 @@ export const HALLE_EINGABE = z.object({
       z.object({
         id: z.string().min(1).max(40),
         art: z.enum(["voliere", "kaefigblock", "tisch", "bank", "garnitur", "pokaltisch"]),
-        typ: z.enum(KAEFIG_TYPEN).optional(),
+        typ: KAEFIG_TYP.optional(),
         /** Tisch, Bank, Garnitur, Pokaltisch: Länge, Tiefe (Tisch bzw. Bank) und Tiefe der Bänke einer Garnitur (cm). */
         laenge: z.number().min(30).max(2000).optional(),
         tiefe: z.number().min(10).max(500).optional(),
@@ -183,9 +198,11 @@ export async function planNeuSetzenIn(akteur: Akteur, s: Awaited<ReturnType<type
   const { tiere } = await planTiere(s, undefined, inTx);
   // `inTx`: in der Transaktion des Aufrufers (Entscheiden für einen Entwurf: Einsetzen und Archivieren zusammen).
   const setzen = async (tx: Tx) => {
-    const [aktuell] = await tx.select({ halle: schau.halle, fest: schau.hallenplanFest, phase: schau.phase }).from(schau).where(eq(schau.id, s.id)).for("no key update");
+    const [aktuell] = await tx.select({ halle: schau.halle, fest: schau.hallenplanFest, phase: schau.phase, kaefigMasse: schau.kaefigMasse }).from(schau).where(eq(schau.id, s.id)).for("no key update");
     // Phase unter der Sperre: eine eben abgeschlossene Schau wird nicht mehr geändert.
     if (aktuell?.phase === "abgeschlossen") throw fehler("BAD_REQUEST", "Die Schau ist abgeschlossen.");
+    // Käfigarten unter der Sperre (auch für Entwürfe): eine eben entfernte eigene Art kommt nicht über die Halle zurück.
+    if (e.halle) pruefeKaefigarten(kaefigartenDerHalle(e.halle), aktuell?.kaefigMasse);
     if (e.basis !== undefined && e.basis !== halleSchluessel(aktuell?.halle ?? null))
       throw fehler("CONFLICT", "Die Halle wurde inzwischen von jemand anderem geändert – der Plan wird neu geladen, bitte die Änderung noch einmal machen.");
     const vorbereitet: Halle | null = e.halle ? { ...e.halle, plattenMass: e.halle.plattenMass ?? aktuell?.halle?.plattenMass ?? {}, ...etagenAus(e.halle.etagen, aktuell?.halle) } : null;
@@ -222,7 +239,7 @@ export async function planNeuSetzenIn(akteur: Akteur, s: Awaited<ReturnType<type
  * den Katalognummern, die Farben stehen so schon vorher). `geladen`: schon geladene Einträge der Schau (`ladeEintraege(s.id)`),
  * spart das zweite Laden (Prüfliste).
  */
-export async function planTiere(s: { id: number; kaefigRegeln: KaefigRegel[] | null; katalogStart: number; jugendSeparat: boolean; staemmeVorn: boolean; kaefigFolge: KaefigTyp[] | null; katalogSortierung?: SortierSchritt[] | null; einteilungJugendSeparat?: boolean }, geladen?: Eintrag[], tx?: Tx) {
+export async function planTiere(s: { id: number; kaefigRegeln: KaefigRegel[] | null; katalogStart: number; jugendSeparat: boolean; staemmeVorn: boolean; kaefigFolge: KaefigTyp[] | null; kaefigMasse: KaefigMasse | null; katalogSortierung?: SortierSchritt[] | null; einteilungJugendSeparat?: boolean }, geladen?: Eintrag[], tx?: Tx) {
   // In einer Transaktion, die Sperren hält, über deren Verbindung (Entscheidung 033): eine zweite aus dem Pool wartete
   // womöglich auf die eigenen Sperren, und bei vollem Pool hängen alle.
   const ex = tx ?? db;
@@ -235,7 +252,7 @@ export async function planTiere(s: { id: number; kaefigRegeln: KaefigRegel[] | n
     ladeRegeln(ex, s.id),
   ]);
   const regeln = s.kaefigRegeln ?? [];
-  const opts = { start: s.katalogStart, jugendSeparat: s.jugendSeparat, staemmeVorn: s.staemmeVorn, kaefigFolge: s.kaefigFolge, sortierung: s.katalogSortierung };
+  const opts = { start: s.katalogStart, jugendSeparat: s.jugendSeparat, staemmeVorn: s.staemmeVorn, kaefigFolge: s.kaefigFolge && kaefigFolgeVoll(s.kaefigFolge, s.kaefigMasse), sortierung: s.katalogSortierung };
   // Erst die nummerierten in Nummernfolge, dann (noch) nicht nummerierte in Ausstellungsfolge.
   const mitNr = alle.filter((e) => e.katalogNr != null).sort((a, b) => a.katalogNr! - b.katalogNr! || a.suffix.localeCompare(b.suffix));
   const ohneNr = alle.filter((e) => e.katalogNr == null).sort((a, b) => vergleicheFolge(alsFolge(a, regeln), alsFolge(b, regeln), opts));

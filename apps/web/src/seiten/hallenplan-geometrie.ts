@@ -2,7 +2,7 @@
  * Reine Rechnungen des Hallenplan-Editors (ohne React): Auswahl und Teile, Lage und Versatz von Reihen,
  * Platten und Objekten, Hindernisse (`planKoerper`), Texte zu Teilen. Die Fachregeln selbst stehen in packages/domain.
  */
-import { halleBereinigt, istRechteckUmriss, KAEFIG_TYP_LABEL, LOCALE, oberflaeche, type OberflaecheTexte, umrissNormal, umrissSperren, auswahlBereinigen, blockPlatz, dreheBlick, dreheRechteck, type Drehung, eingangsGang, etagenStreifen, etagenVon, frontDerReihe, type Halle, type HallenFlaeche, type HallenTeil, istMoebel, type KaefigMasse, kaefigName, type KaefigPlatz, type KaefigTyp, mitteVon, nummernBereiche, objektFront, type PlanAuswahlTeil, type PlanKaefig, type PlanKoerper, pruefeLage, type Rechteck, type Reihe, teilGroesse, teilSchluessel, type VerschiebePruefung, type WandKandidat, type WandSeite } from "@schau/domain";
+import { halleBereinigt, istRechteckUmriss, LOCALE, oberflaeche, type OberflaecheTexte, umrissNormal, umrissSperren, auswahlBereinigen, blockPlatz, dreheBlick, dreheRechteck, type Drehung, eingangsGang, etagenStreifen, etagenVon, frontDerReihe, type Halle, type HallenFlaeche, type HallenTeil, istMoebel, type KaefigMasse, kaefigName, type KaefigPlatz, type KaefigTyp, mitteVon, nummernBereiche, objektFront, type PlanAuswahlTeil, type PlanKaefig, type PlanKoerper, pruefeLage, type Rechteck, type Reihe, teilGroesse, teilSchluessel, type VerschiebePruefung, type WandKandidat, type WandSeite } from "@schau/domain";
 import { aktuelleSprache, ot } from "../sprache-jetzt";
 import { type Ausgabe } from "../trpc";
 
@@ -56,9 +56,7 @@ export function zahlWort(n: number, f: Formen): string {
 
 /** Käfigbezeichnung wie `kaefigName` (Maße bleiben), die Bezeichnung der Käfigart in der Sprache der Oberfläche. */
 export function kaefigBezeichnung(typ: KaefigTyp, masse?: KaefigMasse | null): string {
-  const name = kaefigName(typ, masse);
-  const de = KAEFIG_TYP_LABEL[typ];
-  return name.startsWith(de) ? `${ot().fach.KAEFIG_TYP_LABEL[typ]}${name.slice(de.length)}` : name;
+  return kaefigName(typ, masse, ot().fach);
 }
 
 export function lage(r: Reihe, alle: Reihe[], quer: boolean): string {
@@ -396,8 +394,6 @@ export function huelle(q: { x: number; y: number; width: number; height: number 
   const x = Math.min(...q.map((a) => a.x)), y = Math.min(...q.map((a) => a.y));
   return { x, y, width: Math.max(...q.map((a) => a.x + a.width)) - x, height: Math.max(...q.map((a) => a.y + a.height)) - y };
 }
-
-export const BLOCK_TYPEN = ["grosskaefig", "huehner", "zwerghuehner", "tauben", "stamm"] as const;
 
 /** Angaben zu einem gewählten Teil für den Eigenschaften-Bereich. */
 export type TeilInfo = { art: string; name: string; status: string; leer: boolean; zeilen: [string, string][]; flaeche?: number; moebel?: string; tiere?: { id: number; nr: string | null; rasse: string; typ: string }[] };

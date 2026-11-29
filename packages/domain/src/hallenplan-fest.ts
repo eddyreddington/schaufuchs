@@ -2,7 +2,7 @@
  * Hallenplan – fester Plan: was beim Festschreiben gilt (`festGeometrie`), Festschreiben des gerechneten Plans,
  * Belegung eines Käfigblocks und die Rechnung mit festem Plan (`planeFest`: Plätze bleiben, Nachmeldungen in freie Plätze).
  */
-import { kaefigMass, type KaefigMasse, type KaefigTyp } from "./kaefige";
+import { eigeneKaefigarten, istEigeneKaefigart, kaefigMass, type KaefigMass, type KaefigMasse, type KaefigTyp } from "./kaefige";
 import { blickTausch, ueberlappt } from "./hallenplan-rechtecke";
 import { abziehen, hinterStuecken, LEER, teilStueckeFest } from "./hallenplan-intern";
 import { planeImReihensystem } from "./hallenplan-reihen";
@@ -16,18 +16,42 @@ export function blockBelegung(o: Pick<PlanObjekt, "kaefige">): (number | null)[]
   return Array.from(aus, (x) => x ?? null);
 }
 
-/** Was beim Festschreiben gilt: Hallenmaße, Reihen und Käfigmaße (nicht Flächen oder eingesetzte Teile). */
-export function festGeometrie(h: Halle, masse: KaefigMasse | null | undefined): string {
+/** Käfigarten der Platten und Plätze in den Reihen eines festen Plans. */
+export function festeTypen(fest: { reihen: { platten: { typ: KaefigTyp }[]; plaetze: { typ: KaefigTyp }[] }[] } | null | undefined): KaefigTyp[] {
+  return [...new Set((fest?.reihen ?? []).flatMap((r) => [...r.platten.map((p) => p.typ), ...r.plaetze.map((p) => p.typ)]))];
+}
+
+const massAllein = (m: KaefigMass) => ({ breite: m.breite, tiefe: m.tiefe, hoehe: m.hoehe });
+
+/**
+ * Was beim Festschreiben gilt: Hallenmaße, Reihen und Käfigmaße (nicht Flächen oder eingesetzte Teile). Von den Käfigen
+ * zählen nur Breite, Tiefe und Höhe; eigene Käfigarten (Entscheidung 038) nur, wenn sie in den Reihen des festen Plans
+ * stehen (`genutzt`, siehe `festeTypen`) – Anlegen, Umbenennen oder Entfernen einer anderen Art lässt ihn gültig. Eigene
+ * Arten in Käfigblöcken prüft `festVeraltet` über `FesterPlan.eigeneMasse`.
+ */
+export function festGeometrie(h: Halle, masse: KaefigMasse | null | undefined, genutzt: Iterable<KaefigTyp> = []): string {
   const n = halleNormal(h);
-  return stabilerText({ breite: n.breite, laenge: n.laenge, umriss: n.umriss, richtung: n.richtung, gang: n.gang, wandreihen: n.wandreihen, wandreiheSeite: n.wandreihen ? n.wandreiheSeite : undefined, wandBuendig: n.wandBuendig, hauptgang: n.hauptgang, platte: n.platte, jePlatte: n.jePlatte, plattenMass: n.plattenMass, etagen: n.etagen, masse: masse ?? {} });
+  const genutztSet = new Set(genutzt);
+  const zaehlt = (typ: string) => !istEigeneKaefigart(typ) || genutztSet.has(typ);
+  const nur = <T,>(x: Partial<Record<string, T>> | undefined, wert: (v: T) => unknown = (v) => v) => (x ? Object.fromEntries(Object.entries(x).filter(([k]) => zaehlt(k)).map(([k, v]) => [k, v === undefined ? v : wert(v)])) : x);
+  return stabilerText({ breite: n.breite, laenge: n.laenge, umriss: n.umriss, richtung: n.richtung, gang: n.gang, wandreihen: n.wandreihen, wandreiheSeite: n.wandreihen ? n.wandreiheSeite : undefined, wandBuendig: n.wandBuendig, hauptgang: n.hauptgang, platte: n.platte, jePlatte: nur(n.jePlatte), plattenMass: nur(n.plattenMass), etagen: nur(n.etagen), masse: nur(masse ?? {}, massAllein) });
+}
+
+/**
+ * Passt der feste Plan nicht mehr zu Halle und Käfigmaßen? Dazu zählt eine eigene Käfigart, deren Maß sich seit dem
+ * Festschreiben geändert hat – auch, wenn sie nur in einem Käfigblock steht.
+ */
+export function festVeraltet(fest: FesterPlan, halle: Halle, masse: KaefigMasse | null | undefined): boolean {
+  if (fest.geometrie !== festGeometrie(halle, masse, festeTypen(fest))) return true;
+  return Object.entries(fest.eigeneMasse ?? {}).some(([t, m]) => {
+    const jetzt = masse?.[t as KaefigTyp];
+    return !!jetzt && stabilerText(massAllein(jetzt)) !== stabilerText(m);
+  });
 }
 
 /** Den gerechneten Plan festschreiben (aus `planeHalle` ohne festen Plan). */
 export function festschreiben(halle: Halle, plan: Hallenplan, masse: KaefigMasse | null | undefined, am: string): FesterPlan {
-  return {
-    am,
-    geometrie: festGeometrie(halle, masse),
-    reihen: plan.reihen
+  const reihen = plan.reihen
       // Auch leere Reihen: Nachmeldungen können dort ans Ende (z. B. Tauben in eine Reihe ohne Geflügel).
       .filter((r) => r.abschnitte.length)
       .map((r) => ({
@@ -43,7 +67,13 @@ export function festschreiben(halle: Halle, plan: Hallenplan, masse: KaefigMasse
           ...r.kaefige.map((k) => ({ tierId: k.id, typ: k.typ, x: k.x, y: k.y, breite: k.breite, tiefe: k.tiefe, ...etageFeld(k.etage) })),
           ...(r.freiePlaetze ?? []).map((f) => ({ tierId: null, typ: f.typ, x: f.x, y: f.y, breite: f.breite, tiefe: f.tiefe, ...etageFeld(f.etage) })),
         ],
-      })),
+      }));
+  const eigene = Object.fromEntries(eigeneKaefigarten(masse).map((t) => [t, massAllein(masse![t]!)]));
+  return {
+    am,
+    geometrie: festGeometrie(halle, masse, festeTypen({ reihen })),
+    reihen,
+    ...(Object.keys(eigene).length ? { eigeneMasse: eigene } : {}),
     volieren: plan.volieren.map((v) => ({ tierId: v.id, x: v.x, y: v.y, breite: v.breite, tiefe: v.tiefe, ...(v.front ? { front: plan.quer ? blickTausch(v.front) : v.front } : {}) })),
     objektVolieren: plan.objekte.filter((o) => o.art === "voliere" && o.tier).map((o) => ({ objektId: o.id, tierId: o.tier!.id })),
     objektKaefige: plan.objekte.filter((o) => o.art === "kaefigblock" && o.kaefige?.length).map((o) => ({ objektId: o.id, tierIds: blockBelegung(o) })),

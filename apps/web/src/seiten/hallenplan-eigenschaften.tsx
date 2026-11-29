@@ -2,12 +2,12 @@
  * Eigenschaften im Hallenplan: rechte Leiste zur Auswahl (`Eigenschaften`) und die Einstellungen der Halle
  * (`HalleEigenschaften`) mit ihren Eingabefeldern.
  */
-import { flaecheBereinigt, type Punkt, type Halle, type HallenFlaeche, type NummerFolge, type HallenObjekt, HAUPTGANG_STANDARD, istMoebel, kaefigeJePlatte, kaefigMass, type KaefigMasse, type KaefigTyp, LOCALE, moebelMass, type OberflaecheTexte, type WandSeite } from "@schau/domain";
+import { flaecheBereinigt, kaefigblockTypen, type Punkt, type Halle, type HallenFlaeche, type NummerFolge, type HallenObjekt, HAUPTGANG_STANDARD, istMoebel, kaefigeJePlatte, kaefigMass, type KaefigMasse, type KaefigTyp, LOCALE, moebelMass, type OberflaecheTexte, type WandSeite } from "@schau/domain";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useOberflaeche, useSprache } from "../sprache";
 import { Auswahl, Eingabe, Feld, Haken, Knopf, Marke } from "../ui";
 import { WzSymbol } from "./hallenplan-werkzeuge";
-import { type Aendern, type Aktionen, BLOCK_TYPEN, type FehlendeSetzen, HAUPTGANG_LAGE, meter, type Plan, teilInfo, type TeilInfo, type Versetzen, wandText, type Ziel, zweisprachig } from "./hallenplan-geometrie";
+import { type Aendern, type Aktionen, type FehlendeSetzen, HAUPTGANG_LAGE, meter, type Plan, teilInfo, type TeilInfo, type Versetzen, wandText, type Ziel, zweisprachig } from "./hallenplan-geometrie";
 import { AutomatikSchalter, OhnePlatz } from "./hallenplan-teile";
 import { GrundrissKnopf } from "./hallenplan-grundriss";
 import { NummerFolgeEinstellung } from "./hallenplan-nummerfolge";
@@ -429,7 +429,7 @@ export function HalleEigenschaften({
       <details className="border-t border-linie pt-4">
         <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-grau hover:text-tinte">{te.grundplattenJeArt}</summary>
         <div className="mt-3 grid grid-cols-2 gap-x-2 gap-y-3">
-          {BLOCK_TYPEN.map((k) => {
+          {kaefigblockTypen(masse).map((k) => {
             const mass = kaefigMass(k, masse);
             const vorgabe = mass ? kaefigeJePlatte(k, mass.breite, { platte: halle.platte, plattenMass: halle.plattenMass }) : null;
             return <JePlatteFeld key={k} label={kaefigNameIn(t, k, masse)} wert={halle.jePlatte?.[k]} vorgabe={vorgabe} setzen={(v) => aendernHalle({ jePlatte: { ...(halle.jePlatte ?? {}), [k]: v } }, (x) => x.halle.kaefigeJePlatte)} />;

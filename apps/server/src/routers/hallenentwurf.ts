@@ -6,7 +6,7 @@
  * festen Plätze gehörten zu anderen Tieren). Immer mit Protokoll. Ist der Katalog gedruckt oder sind schon Tiere
  * eingeliefert, kommt beim Laden und Entscheiden für einen Entwurf ohne `bestaetigt` nur die Rückfrage zurück.
  */
-import { entwurfRueckfrage, halleOhneFestenPlan, IN_DER_HALLE, stabilerText } from "@schau/domain";
+import { entwurfRueckfrage, festeTypen, halleOhneFestenPlan, IN_DER_HALLE, stabilerText } from "@schau/domain";
 import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db, type Tx } from "../db/client";
@@ -14,6 +14,7 @@ import { hallenentwurf, katalogeintrag, schau } from "../db/schema";
 import { protokollZuletzt, protokolliere } from "../services/protokoll";
 import { adminProcedure, benutzerProcedure, dbId, fehler, ladeSchau, router } from "../trpc";
 import { HALLE_EINGABE, planNeuSetzenIn } from "./katalog";
+import { kaefigartenDerHalle, pruefeKaefigarten } from "./katalog/gemeinsam";
 
 /** Höchstens so viele Entwürfe je Schau (das Archiv ist nicht begrenzt). */
 const ENTWUERFE_MAX = 30;
@@ -51,9 +52,11 @@ async function entwurfEinsetzen(akteur: Akteur, s: Awaited<ReturnType<typeof lad
   if (!HALLE_EINGABE.safeParse(e.halle).success) throw fehler("BAD_REQUEST", "Der Entwurf passt nicht mehr zu dieser Version und lässt sich nicht laden.");
   const fest = e.fest;
   const einsetzen = async (t: Tx) => {
-    const [akt] = await t.select({ halle: schau.halle, fest: schau.hallenplanFest, phase: schau.phase }).from(schau).where(eq(schau.id, s.id)).for("no key update");
+    const [akt] = await t.select({ halle: schau.halle, fest: schau.hallenplanFest, phase: schau.phase, kaefigMasse: schau.kaefigMasse }).from(schau).where(eq(schau.id, s.id)).for("no key update");
     // Phase unter der Sperre: eine eben abgeschlossene Schau wird nicht mehr geändert.
     if (akt?.phase === "abgeschlossen") throw fehler("BAD_REQUEST", "Die Schau ist abgeschlossen.");
+    // Eigene Käfigarten des Entwurfs müssen in der Schau (noch) angelegt sein (Entscheidung 038).
+    pruefeKaefigarten([...kaefigartenDerHalle(e.halle), ...festeTypen(fest)], akt?.kaefigMasse);
     const vorher = (akt?.halle ?? {}) as Record<string, unknown>;
     const nachher = e.halle as unknown as Record<string, unknown>;
     const geaendert = [...new Set([...Object.keys(vorher), ...Object.keys(nachher)])].filter((k) => stabilerText(vorher[k]) !== stabilerText(nachher[k]));

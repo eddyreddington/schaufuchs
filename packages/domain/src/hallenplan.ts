@@ -13,13 +13,13 @@
  * frei bleibt sonst nur der Rest der letzten Platte. Die Reihen werden danach gleich lang gestellt (`planeAusgeglichen`). Reine Rechnung ohne Datenbank – Grundlage für Plan, Aufbauliste und
  * Platzreserve.
  */
-import { KAEFIG_TYP_LABEL, kaefigMass, kaefigName, type KaefigMasse, type KaefigTyp } from "./kaefige";
+import { kaefigMass, kaefigName, type KaefigMasse, type KaefigTyp } from "./kaefige";
 import { mitUmrissSperren } from "./hallenplan-umriss";
 import { blockFolge } from "./hallenplan-folge";
 import { blickTausch, blockPlatz, dreheRechteck, eingangsGang, etagenStreifen, frontDerReihe, mitteVon, objektFront, streifenVor, ueberlappt } from "./hallenplan-rechtecke";
 import { m, VOLIERE_ERSATZ } from "./hallenplan-intern";
 import { istMoebel, MOEBEL_NAME, type MoebelArt } from "./hallenplan-moebel";
-import { festGeometrie, planeFest } from "./hallenplan-fest";
+import { festVeraltet, planeFest } from "./hallenplan-fest";
 import { planeAusgeglichen } from "./hallenplan-reihen";
 import type { Blick, Drehung, FesterPlan, Halle, HallenFlaeche, Hallenplan, PlanObjekt, PlanTier, Rechteck, Reihe } from "./hallenplan-typen";
 import { etageFeld, etagenVon, GRUNDPLATTE_STANDARD, plaetzeJePlatte, teilGroesse, VOLIEREN_GANG } from "./hallenplan-vorgaben";
@@ -29,7 +29,7 @@ export * from "./hallenplan-typen";
 export * from "./hallenplan-rechtecke";
 export * from "./hallenplan-moebel";
 export * from "./hallenplan-vorgaben";
-export { blockBelegung, festGeometrie, festschreiben } from "./hallenplan-fest";
+export { blockBelegung, festeTypen, festGeometrie, festschreiben, festVeraltet } from "./hallenplan-fest";
 export { planeImReihensystem } from "./hallenplan-reihen";
 
 /**
@@ -66,7 +66,7 @@ export function planeHalle(eingabe: Halle, tiere: PlanTier[], masse: KaefigMasse
     // Tisch, Bank, Garnitur: kein Käfigplatz.
     if (istMoebel(o)) return { ...o, rechteck, name: `${MOEBEL_NAME[o.art]} ${++moebelNr[o.art]}`, tier: null, plaetze: 0 };
     const mass = kaefigMass(typ, masse);
-    return { ...o, typ, rechteck, front: objektFront({ front: o.front, rechteck }), name: `Block ${mass ? kaefigName(typ, masse) : KAEFIG_TYP_LABEL[typ]}`, tier: null, plaetze: mass ? plaetzeJePlatte(typ, mass.breite, halle) : 0 };
+    return { ...o, typ, rechteck, front: objektFront({ front: o.front, rechteck }), name: `Block ${kaefigName(typ, masse)}`, tier: null, plaetze: mass ? plaetzeJePlatte(typ, mass.breite, halle) : 0 };
   });
   // Fester Plan: ein eingesetzter Käfigblock behält seine Tiere (gleiche Käfigart, noch gemeldet, höchstens so viele wie Plätze).
   const imBlock = new Map(tiere.filter((t) => t.typ !== "voliere").map((t) => [t.id, t]));
@@ -269,7 +269,7 @@ export function planeHalle(eingabe: Halle, tiere: PlanTier[], masse: KaefigMasse
   // Käfigfronten: offen zum Gang (siehe `frontFehler`).
   meldungen.push(...frontFehler(halle, { quer, reihen, objekte, volieren }).map((x) => `${x}.`));
   warnungen.push(...meldungen.slice(0, 6), ...(meldungen.length > 6 ? [`… und ${meldungen.length - 6} weitere Überschneidungen.`] : []));
-  const veraltet = !!fest && fest.geometrie !== festGeometrie(halle, masse);
+  const veraltet = !!fest && festVeraltet(fest, halle, masse);
   if (veraltet) warnungen.unshift("Maße nach dem Festschreiben geändert.");
   return {
     ...p,

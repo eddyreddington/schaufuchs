@@ -274,6 +274,8 @@ export interface FesterPlan {
   am: string;
   /** Maße von Halle und Käfigen beim Festschreiben – ändern sie sich, passt der feste Plan nicht mehr. */
   geometrie: string;
+  /** Maße der eigenen Käfigarten beim Festschreiben (Entscheidung 038), siehe `festVeraltet`. */
+  eigeneMasse?: Partial<Record<KaefigTyp, { breite: number; tiefe: number; hoehe: number }>>;
   reihen: {
     nr: number;
     art: Reihe["art"];

@@ -2,7 +2,7 @@
  * Kleine Teile des Hallenplans: Muster und Legende, Tiere ohne Platz, Sparten in den Reihen, Angaben zu einem Käfig,
  * Schalter „Automatisch planen“.
  */
-import { ALTER, fehlendeKaefige, type Halle, kaefigMass, type KaefigMasse, type KaefigTyp, type OberflaecheTexte, RICHTER_FARBE, richterSchraffur } from "@schau/domain";
+import { ALTER, fehlendeKaefige, type Halle, kaefigAnzahl, kaefigMass, kaefigName, type KaefigMasse, type KaefigTyp, type OberflaecheTexte, RICHTER_FARBE, richterSchraffur } from "@schau/domain";
 import { useId } from "react";
 import { Link } from "react-router-dom";
 import { fehlerText } from "../lib";
@@ -12,20 +12,13 @@ import { Hinweis, Knopf, Laden } from "../ui";
 import { WzSymbol } from "./hallenplan-werkzeuge";
 import { type Daten, type FehlendeSetzen, type Plan } from "./hallenplan-geometrie";
 
-/** Maß in cm wie in der Domain (Komma statt Punkt). */
-const cm = (n: number) => String(n).replace(".", ",");
 /** Wie `kaefigName()` der Domain, mit den Bezeichnungen in der Sprache der Oberfläche. */
 export function kaefigNameT(t: OberflaecheTexte, typ: KaefigTyp, masse?: KaefigMasse | null): string {
-  const m = kaefigMass(typ, masse);
-  if (!m) return t.fach.KAEFIG_TYP_LABEL[typ];
-  const text = `${cm(m.breite)} × ${cm(m.tiefe)} × ${cm(m.hoehe)} cm`;
-  return typ === "stamm" || typ === "voliere" ? `${t.fach.KAEFIG_TYP_LABEL[typ]} ${text}` : text;
+  return kaefigName(typ, masse, t.fach);
 }
 /** Wie `kaefigAnzahl()` der Domain, mit den Bezeichnungen in der Sprache der Oberfläche. */
 function kaefigAnzahlT(t: OberflaecheTexte, n: number, typ: KaefigTyp, masse?: KaefigMasse | null): string {
-  const m = kaefigMass(typ, masse);
-  const art = n === 1 ? t.fach.KAEFIG_TYP_LABEL[typ] : t.fach.KAEFIG_TYP_MEHRZAHL[typ];
-  return m ? `${n} ${art} (${cm(m.breite)} × ${cm(m.tiefe)} × ${cm(m.hoehe)} cm)` : `${n} ${art}`;
+  return kaefigAnzahl(n, typ, masse, t.fach);
 }
 
 /** Pokal (Ehrenpreis) auf dem Pokaltisch: Schale mit Henkeln, Fuß und Sockel, `gr` groß um die Mitte (cx, cy). */

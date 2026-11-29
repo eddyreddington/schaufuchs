@@ -1,5 +1,5 @@
 /** Käfige und Grundplatten: Käfigbedarf, Aufsteller und Sockelbild, Grundplatten, Käfigregeln und -maße. */
-import { AUFSTELLER_STANDARD, VERKLEIDUNG_STANDARD, verkleidungVon, etagenNormal, stabilerText, GRUNDPLATTE_STANDARD, KAEFIG_TYPEN, kaefigName, kaefigTyp, kaefigVorschlag, nummernBereiche, type KaefigTyp } from "@schau/domain";
+import { AUFSTELLER_STANDARD, VERKLEIDUNG_STANDARD, verkleidungVon, etagenNormal, stabilerText, GRUNDPLATTE_STANDARD, istEigeneKaefigart, kaefigTypen, kaefigName, kaefigTyp, kaefigVorschlag, nummernBereiche, type KaefigTyp } from "@schau/domain";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../db/client";
@@ -9,7 +9,7 @@ import { ladeEintraege } from "../../services/eintraege";
 import { pruefeNichtAbgeschlossen } from "../../services/kasse";
 import { protokolliere } from "../../services/protokoll";
 import { adminProcedure, benutzerProcedure, fehler, ladeSchau, dbId } from "../../trpc";
-import { PLATTEN_MASS, ETAGEN } from "./gemeinsam";
+import { PLATTEN_MASS, ETAGEN, JE_PLATTE, KAEFIG_TYP, kaefigartenDerHalle, pruefeKaefigarten } from "./gemeinsam";
 
 /** Sockelbild höchstens 2 MB – in 3D wird es ohnehin auf 512 px verkleinert. */
 const SOCKEL_BILD_MAX_BYTES = 2 * 1024 * 1024;
@@ -26,10 +26,10 @@ export const katalogKaefige = {
     const rasseVon = (e: (typeof alle)[number]) => e.rasse ?? e.einordnungRasse ?? null;
     // Je Tier: eigene Wahl vor Regel der Rasse vor Grundregel.
     const mitTyp = alle.map((e) => ({ e, typ: kaefigTyp({ art: e.art, sparte: e.sparte, rasse: rasseVon(e), wahl: e.kaefigWahl }, regeln) }));
-    const typen = KAEFIG_TYPEN.map((typ) => {
+    const typen = kaefigTypen(s.kaefigMasse).map((typ) => {
       const hier = mitTyp.filter((x) => x.typ === typ);
       const bestaetigt = hier.filter((x) => x.e.meldungStatus === "bestaetigt");
-      return { typ, label: kaefigName(typ, s.kaefigMasse), gemeldet: hier.length, bestaetigt: bestaetigt.length, nummern: nummernBereiche(bestaetigt.map((x) => x.e)) };
+      return { typ, eigen: istEigeneKaefigart(typ), label: kaefigName(typ, s.kaefigMasse), gemeldet: hier.length, bestaetigt: bestaetigt.length, nummern: nummernBereiche(bestaetigt.map((x) => x.e)) };
     });
     // Je Rasse (nur Einzeltiere – Stämme und Volieren haben ihren eigenen Käfig).
     const jeRasse = new Map<string, { rasse: string; sparte: string; anzahl: number; auto: KaefigTyp; typ: KaefigTyp; vorschlag: ReturnType<typeof kaefigVorschlag> }>();
@@ -150,7 +150,7 @@ export const katalogKaefige = {
       z.object({
         schauId: dbId,
         platte: z.object({ laenge: z.number().min(50).max(1000), tiefe: z.number().min(30).max(300) }),
-        jePlatte: z.object(Object.fromEntries(KAEFIG_TYPEN.map((t) => [t, z.number().int().min(1).max(20).optional()])) as Record<(typeof KAEFIG_TYPEN)[number], z.ZodOptional<z.ZodNumber>>).strict(),
+        jePlatte: JE_PLATTE,
         /** Grundplatte je Käfigart (fehlend = Vorgabe: ab 70 cm die Platte oben, kleinere so groß wie ihre Käfige). */
         plattenMass: PLATTEN_MASS.default({}),
         /** Etagen je Käfigart; fehlt die Angabe, bleiben die gespeicherten. */
@@ -160,8 +160,9 @@ export const katalogKaefige = {
     .mutation(async ({ ctx, input }) => {
       const s = await ladeSchau(ctx.benutzer.organisationId, input.schauId);
       await db.transaction(async (tx) => {
-        const [aktuell] = await tx.select({ halle: schau.halle }).from(schau).where(eq(schau.id, s.id)).for("no key update");
+        const [aktuell] = await tx.select({ halle: schau.halle, kaefigMasse: schau.kaefigMasse }).from(schau).where(eq(schau.id, s.id)).for("no key update");
         const alt = aktuell?.halle ?? null;
+        pruefeKaefigarten(kaefigartenDerHalle(input), aktuell?.kaefigMasse);
         // Ohne Halle keine Platten speichern: sonst entstünde unbemerkt eine Vorgabe-Halle, die niemand eingegeben hat.
         if (!alt) throw fehler("BAD_REQUEST", "Bitte zuerst unter „Hallenplan“ die Halle anlegen – die Grundplatten gehören zu ihr.");
         const jePlatte = Object.fromEntries(Object.entries(input.jePlatte).filter(([, n]) => n != null));
@@ -180,11 +181,12 @@ export const katalogKaefige = {
 
   /** Abweichende Käfiggröße für eine Rasse festlegen (typ null = wieder automatisch). */
   kaefigRegelSetzen: adminProcedure
-    .input(z.object({ schauId: dbId, rasse: z.string().trim().min(1).max(200), typ: z.enum(KAEFIG_TYPEN).nullable() }))
+    .input(z.object({ schauId: dbId, rasse: z.string().trim().min(1).max(200), typ: KAEFIG_TYP.nullable() }))
     .mutation(async ({ ctx, input }) => {
       const s = await ladeSchau(ctx.benutzer.organisationId, input.schauId);
       await db.transaction(async (tx) => {
-        const [aktuell] = await tx.select({ kaefigRegeln: schau.kaefigRegeln }).from(schau).where(eq(schau.id, s.id)).for("no key update");
+        const [aktuell] = await tx.select({ kaefigRegeln: schau.kaefigRegeln, kaefigMasse: schau.kaefigMasse }).from(schau).where(eq(schau.id, s.id)).for("no key update");
+        pruefeKaefigarten([input.typ], aktuell?.kaefigMasse);
         const alt = aktuell?.kaefigRegeln ?? [];
         const gleich = (r: { rasse: string }) => r.rasse.trim().toLocaleLowerCase("de") === input.rasse.toLocaleLowerCase("de");
         const neu = [...alt.filter((r) => !gleich(r)), ...(input.typ ? [{ rasse: input.rasse, typ: input.typ }] : [])].slice(0, 500);
@@ -199,7 +201,7 @@ export const katalogKaefige = {
     .input(
       z.object({
         schauId: dbId,
-        typ: z.enum(KAEFIG_TYPEN),
+        typ: KAEFIG_TYP,
         mass: z.object({ breite: z.number().min(10).max(2000), tiefe: z.number().min(10).max(2000), hoehe: z.number().min(10).max(500) }).nullable(),
       }),
     )
@@ -208,11 +210,15 @@ export const katalogKaefige = {
       await db.transaction(async (tx) => {
         const [aktuell] = await tx.select({ kaefigMasse: schau.kaefigMasse }).from(schau).where(eq(schau.id, s.id)).for("no key update");
         const alt = aktuell?.kaefigMasse ?? {};
+        pruefeKaefigarten([input.typ], alt);
+        // Eigene Käfigarten haben kein Richtwert-Maß: ihr Maß lässt sich ändern, aber nicht leeren (entfernen: kaefigartEntfernen).
+        if (istEigeneKaefigart(input.typ) && !input.mass) throw fehler("BAD_REQUEST", "Eine eigene Käfigart braucht ein Maß.");
         const neu = { ...alt };
-        if (input.mass) neu[input.typ] = input.mass;
+        // Name, Mehrzahl und Zweck einer eigenen Art bleiben.
+        if (input.mass) neu[input.typ] = { ...(istEigeneKaefigart(input.typ) ? alt[input.typ] : {}), ...input.mass };
         else delete neu[input.typ];
         await tx.update(schau).set({ kaefigMasse: neu }).where(eq(schau.id, s.id));
-        await protokolliere(tx, { schauId: s.id, tabelle: "schau", datensatzId: s.id, aktion: "Käfigmaß", alt: { [input.typ]: alt[input.typ] ?? null }, neu: { [input.typ]: input.mass }, akteur: ctx });
+        await protokolliere(tx, { schauId: s.id, tabelle: "schau", datensatzId: s.id, aktion: "Käfigmaß", alt: { [input.typ]: alt[input.typ] ?? null }, neu: { [input.typ]: neu[input.typ] ?? null }, akteur: ctx });
       });
       return { ok: true };
     }),

@@ -23,6 +23,21 @@ export const halle = {
     reiheFehlt: "Diese Reihe gibt es nicht (mehr) – der Plan wird neu geladen.",
     plattenOhneHalle: "Bitte zuerst unter „Hallenplan“ die Halle anlegen – die Grundplatten gehören zu ihr.",
   },
+  /** Eigene Käfigarten (Entscheidung 038): routers/katalog/kaefigarten.ts, kaefige.ts, gemeinsam.ts. */
+  kaefigart: {
+    zuViele: "Zu viele Käfigarten.",
+    unbekanntInSchau: "Diese Käfigart gibt es in der Schau nicht (mehr). Bitte die Seite neu laden.",
+    unbekannt: "Diese Käfigart gibt es nicht (mehr). Bitte die Seite neu laden.",
+    nameVergeben: (name: string) => `Eine Käfigart „${name}“ gibt es schon.`,
+    hoechstens: (n: string) => `Höchstens ${n} eigene Käfigarten je Schau.`,
+    massNoetig: "Eine eigene Käfigart braucht ein Maß.",
+    entfernenTiere: (name: string) => `„${name}“ lässt sich nicht entfernen: Tiere sind in diese Käfigart gesetzt.`,
+    entfernenRasse: (name: string) => `„${name}“ lässt sich nicht entfernen: Eine Rasse steht auf dieser Käfigart (Käfiggröße je Rasse).`,
+    entfernenBlock: (name: string) => `„${name}“ lässt sich nicht entfernen: Im Hallenplan steht ein Käfigblock dieser Art.`,
+    entfernenFest: (name: string) => `„${name}“ lässt sich nicht entfernen: Der feste Hallenplan enthält Plätze dieser Art.`,
+    nurEigene: "Nur eigene Käfigarten lassen sich so ändern.",
+    ungueltig: "Unbekannte Käfigart.",
+  },
   entwurf: {
     fehlt: "Entwurf nicht gefunden.",
     hoechstens: (n: string) => `Höchstens ${n} Entwürfe je Schau – bitte erst einen löschen.`,

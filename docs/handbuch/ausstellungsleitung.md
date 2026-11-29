@@ -1016,6 +1016,20 @@ Schon beim Melden zeigt jede Meldezeile (am PC und im Online-Formular) unter „
 
 > **Wichtig:** Laufen die Katalognummern nach Käfigblöcken (Einstellungen), legen Sie die Käfiggrößen je Rasse **vor** dem Vergeben der Katalognummern fest. Ändern Sie danach eine Größe, nummerieren Sie unter „Katalognummern“ neu, damit die Blöcke wieder durchgehend sind – nach dem Festschreiben geht das nicht mehr: Eine dann geänderte Größe ändert keine Käfignummern, das Tier bleibt in seinem Block.
 
+##### Eigene Käfigarten
+
+Reichen die festen Käfigarten nicht, legen Sie unter „Käfige“ mit **„Eigene Käfigart anlegen“** weitere an, z. B. einen
+50er-Käfig für große Tauben neben den 40ern. Sie geben einen Namen, wahlweise die Mehrzahl und wofür der Käfig gedacht
+ist, und das Innenmaß (Breite × Tiefe × Höhe in cm) an.
+
+Eine eigene Käfigart verhält sich wie die festen: Sie wählen sie je Rasse (Reiter „Käfiggröße je Rasse“) oder bei der
+Einlieferung je Tier. Unter „Grundplatten“ bekommt sie ein eigenes Plattenmaß, Käfige je Platte und Etagen, im
+Hallenplan eigene Platten und einen eigenen Käfigblock unter „Einsetzen“. Sie zählt im Käfigbedarf, in der Blockfolge und
+auf den Drucken und wird wie die Maße in die nächste Schau übernommen.
+
+„Ändern“ neben der Art ändert Namen und Maß. „Entfernen“ geht erst, wenn kein Tier, keine Rasse und kein Käfigblock mehr
+darauf steht.
+
 #### Hallenplan
 
 ![Hallenplan: Reihen quer zur Halle auf Grundplatten, Hauptgang an der Längsseite, Eingänge, Preisrichter farbig.](bilder/hallenplan.jpg)

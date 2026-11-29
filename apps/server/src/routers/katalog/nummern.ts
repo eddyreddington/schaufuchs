@@ -1,5 +1,5 @@
 /** Katalognummern: Liste, Stand des Hallenplans, Nummern vergeben, nach Hallenplan nummerieren, Festschreibung der Nummern. */
-import { mitBelegung, planeHalle, stabilerText, vergleicheFolge, nachmeldungsNummern, planFolge, vergebeKatalognummern } from "@schau/domain";
+import { kaefigFolgeVoll, mitBelegung, planeHalle, stabilerText, vergleicheFolge, nachmeldungsNummern, planFolge, vergebeKatalognummern } from "@schau/domain";
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, type Tx } from "../../db/client";
@@ -45,7 +45,7 @@ export const katalogNummern = {
     if (!s.stammdatenVersionId) throw fehler("BAD_REQUEST", "Bitte zuerst Stammdaten wählen.");
     const alle = await ladeEintraege(s.id, { nurBestaetigt: true });
     if (alle.length === 0) throw fehler("BAD_REQUEST", "Es gibt keine bestätigten Meldungen.");
-    const opts = { start: s.katalogStart, jugendSeparat: s.jugendSeparat, staemmeVorn: s.staemmeVorn, kaefigFolge: s.kaefigFolge, sortierung: s.katalogSortierung };
+    const opts = { start: s.katalogStart, jugendSeparat: s.jugendSeparat, staemmeVorn: s.staemmeVorn, kaefigFolge: s.kaefigFolge && kaefigFolgeVoll(s.kaefigFolge, s.kaefigMasse), sortierung: s.katalogSortierung };
     const folge = (e: Parameters<typeof alsFolge>[0]) => alsFolge(e, s.kaefigRegeln ?? []);
 
     return db.transaction(async (tx) => {
@@ -145,7 +145,7 @@ export const katalogNummern = {
       const plan = festNeu ? planeHalle(s.halle, tiere, s.kaefigMasse, verankert) : gerechnet;
       const richtung = s.halle.richtung ?? "quer";
       const folge = planFolge(plan, richtung, s.halle.nummerFolge);
-      const opts = { start: s.katalogStart, jugendSeparat: s.jugendSeparat, staemmeVorn: s.staemmeVorn, kaefigFolge: s.kaefigFolge, sortierung: s.katalogSortierung };
+      const opts = { start: s.katalogStart, jugendSeparat: s.jugendSeparat, staemmeVorn: s.staemmeVorn, kaefigFolge: s.kaefigFolge && kaefigFolgeVoll(s.kaefigFolge, s.kaefigMasse), sortierung: s.katalogSortierung };
       const regeln = s.kaefigRegeln ?? [];
       // Nummern: nur bestätigte Tiere (wie „Katalognummern vergeben“). Käfigplätze: jedes Tier, das im Plan einen Käfig
       // belegt – auch eine offene Meldung (wie im Plan).

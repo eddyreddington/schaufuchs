@@ -1,5 +1,5 @@
 /** Hallenplan: Plan und Stellvorschläge, festschreiben, neu setzen, Tier versetzen, Käfiginfo, Halle speichern, Wandreihe. */
-import { halleNormal, AUFSTELLER_STANDARD, bewertungsText, neuSetzen, halleZumNeuSetzen, type Halle, mitWandreihe, reihenVersatzNachUmbau, festschreiben, plattenStand, pruefeEntfernt, pruefeTeileEntfernt, formatKatalognummer, halleSchluessel, stabilerText, HALLE_STANDARD, kaefigName, kaefigTyp, planeHalle, planUnordnung, stellVorschlaege, belegungImPlan, gleicherPlatz, platzImPlan, richterImPlan, tierVersetzen, type KaefigPlatz } from "@schau/domain";
+import { halleNormal, festeTypen, AUFSTELLER_STANDARD, bewertungsText, neuSetzen, halleZumNeuSetzen, type Halle, mitWandreihe, reihenVersatzNachUmbau, festschreiben, plattenStand, pruefeEntfernt, pruefeTeileEntfernt, formatKatalognummer, halleSchluessel, stabilerText, HALLE_STANDARD, kaefigName, kaefigTyp, planeHalle, planUnordnung, stellVorschlaege, belegungImPlan, gleicherPlatz, platzImPlan, richterImPlan, tierVersetzen, type KaefigPlatz } from "@schau/domain";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../db/client";
@@ -9,7 +9,7 @@ import { einteilTier, ladeRegeln } from "../../services/einteilung";
 import { pruefeNichtAbgeschlossen } from "../../services/kasse";
 import { protokolliere } from "../../services/protokoll";
 import { adminProcedure, benutzerProcedure, fehler, ladeSchau, dbId } from "../../trpc";
-import { etagenAus, KAEFIG_PLATZ, HALLE_EINGABE, mitGeprueftemUmriss, umrissEinheitlich, planNeuSetzenIn, planTiere } from "./gemeinsam";
+import { etagenAus, kaefigartenDerHalle, pruefeKaefigarten, KAEFIG_PLATZ, HALLE_EINGABE, mitGeprueftemUmriss, umrissEinheitlich, planNeuSetzenIn, planTiere } from "./gemeinsam";
 
 export const katalogHallenplan = {
   /**
@@ -33,6 +33,8 @@ export const katalogHallenplan = {
       anzahl: tiere.length,
       ohneNummer: tiere.filter((t) => t.nr == null).length,
       masse: s.kaefigMasse ?? {},
+      /** Käfigarten in den Reihen des festen Plans (null = automatisch geplant) – für den Vergleich im Editor. */
+      festTypen: s.hallenplanFest ? festeTypen(s.hallenplanFest) : null,
       richter,
       /** Für „Nach Plan nummerieren“: festgeschriebene Katalognummern bleiben, dann nur die Käfigplätze. */
       katalogGedruckt: s.katalogGedruckt,
@@ -259,7 +261,9 @@ export const katalogHallenplan = {
     .mutation(async ({ ctx, input }) => {
       const s = await ladeSchau(ctx.benutzer.organisationId, input.schauId);
       await db.transaction(async (tx) => {
-        const [alt] = await tx.select({ halle: schau.halle, fest: schau.hallenplanFest }).from(schau).where(eq(schau.id, s.id)).for("no key update");
+        const [alt] = await tx.select({ halle: schau.halle, fest: schau.hallenplanFest, kaefigMasse: schau.kaefigMasse }).from(schau).where(eq(schau.id, s.id)).for("no key update");
+        // Käfigarten unter der Sperre: eine eben entfernte eigene Art kommt nicht über die Halle zurück.
+        pruefeKaefigarten(kaefigartenDerHalle(input.halle), alt?.kaefigMasse);
         if (input.basis !== undefined && input.basis !== halleSchluessel(alt?.halle ?? null))
           throw fehler("CONFLICT", "Die Halle wurde inzwischen von jemand anderem geändert – der Plan wird neu geladen, bitte die Änderung noch einmal machen.");
         const { entfernt, ...rest } = input.halle;

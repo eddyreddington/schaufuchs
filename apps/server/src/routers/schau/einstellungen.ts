@@ -1,5 +1,5 @@
 /** Einstellungen einer Schau: Felder speichern, Reihenfolge der Katalognummern, Teilschauen und Notenskala. */
-import { rueckmeldungFehler, teilschauenLesen, TEILSCHAU_NAME_MAX, TEILSCHAUEN_MAX, KONTINGENT_BASEN, imEwr, normalisiereIban, pruefeBic, pruefeIban, KAEFIG_TYPEN, UNTERSUCHUNG_ARTEN, SORTIER_KRITERIEN, istStandardSortierung, sortierungNormal } from "@schau/domain";
+import { rueckmeldungFehler, teilschauenLesen, TEILSCHAU_NAME_MAX, TEILSCHAUEN_MAX, KONTINGENT_BASEN, imEwr, normalisiereIban, pruefeBic, pruefeIban, KAEFIG_TYPEN, EIGENE_KAEFIGARTEN_MAX, UNTERSUCHUNG_ARTEN, SORTIER_KRITERIEN, istStandardSortierung, sortierungNormal } from "@schau/domain";
 import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../db/client";
@@ -10,6 +10,7 @@ import { pruefeNichtAbgeschlossen, sperreKasse } from "../../services/kasse";
 import { protokolliere } from "../../services/protokoll";
 import { sperreTestschauExklusiv } from "../../services/testschau";
 import { pruefeVersion } from "../stammdaten";
+import { KAEFIG_TYP, pruefeKaefigarten } from "../katalog/gemeinsam";
 import { adminProcedure, fehler, ladeSchau, dbId, kalenderdatum } from "../../trpc";
 
 const datum = kalenderdatum().nullable();
@@ -36,8 +37,8 @@ export const schauFelder = z.object({
   staemmeVorn: z.boolean(),
   /** Reihenfolge der Käfigblöcke für die Katalognummern (jede Größe höchstens einmal); null = nach Sparten. */
   kaefigFolge: z
-    .array(z.enum(KAEFIG_TYPEN))
-    .max(KAEFIG_TYPEN.length)
+    .array(KAEFIG_TYP)
+    .max(KAEFIG_TYPEN.length + EIGENE_KAEFIGARTEN_MAX)
     .refine((f) => new Set(f).size === f.length, "Jede Käfiggröße nur einmal.")
     .nullable()
     .default(null),
@@ -154,6 +155,7 @@ export const einstellungen = {
             const [v] = await tx.select({ id: verkauf.id }).from(verkauf).innerJoin(katalogeintrag, eq(katalogeintrag.id, verkauf.katalogeintragId)).where(eq(katalogeintrag.schauId, alt.id)).limit(1);
             if (v) throw fehler("BAD_REQUEST", "Es gibt schon Verkäufe – der Provisionssatz lässt sich nicht mehr ändern.");
           }
+          if (dt.kaefigFolge) pruefeKaefigarten(dt.kaefigFolge, alt.kaefigMasse);
           if (alt.katalogGedruckt && (dt.jugendSeparat !== alt.jugendSeparat || dt.staemmeVorn !== alt.staemmeVorn || JSON.stringify(dt.kaefigFolge ?? null) !== JSON.stringify(alt.kaefigFolge ?? null))) {
             throw fehler("BAD_REQUEST", "Die Katalognummern sind festgeschrieben – die Reihenfolge im Katalog lässt sich nicht mehr ändern.");
           }

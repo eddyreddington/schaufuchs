@@ -1,5 +1,5 @@
 /** Einlieferung in der Halle: Ringnummer, Käfig je Tier, Suche, Status (Einlieferung, Ausgabe), Impfnachweise. */
-import { gefordertCent, KAEFIG_TYPEN, kaefigName, kaefigTyp } from "@schau/domain";
+import { gefordertCent, kaefigName, kaefigTyp } from "@schau/domain";
 import { and, asc, eq, inArray, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../db/client";
@@ -10,6 +10,7 @@ import { bindungen } from "../../services/meldung";
 import { protokolliere } from "../../services/protokoll";
 import { nachweisStand } from "../../services/tiergesundheit";
 import { benutzerProcedure, fehler, ladeSchau, dbId, kalenderdatum } from "../../trpc";
+import { KAEFIG_TYP, pruefeKaefigarten } from "./gemeinsam";
 
 export const halleEinlieferung = {
   /** Ringnummer bei der Einlieferung nach der Ringkarte eintragen (Kennzeichnung für Kaufbeleg und Veterinärliste). */
@@ -42,11 +43,14 @@ export const halleEinlieferung = {
    * automatisch (Regel der Rasse bzw. Sparte). Helfer dürfen das, weil sie die Tiere bei der Einlieferung einsetzen.
    */
   kaefigSetzen: benutzerProcedure
-    .input(z.object({ schauId: dbId, id: dbId, typ: z.enum(KAEFIG_TYPEN).nullable() }))
+    .input(z.object({ schauId: dbId, id: dbId, typ: KAEFIG_TYP.nullable() }))
     .mutation(async ({ ctx, input }) => {
       const s = await ladeSchau(ctx.benutzer.organisationId, input.schauId);
       if (s.phase === "abgeschlossen") throw fehler("PRECONDITION_FAILED", "Die Schau ist abgeschlossen.");
       await db.transaction(async (tx) => {
+        // Schau-Zeile vor dem Tier (Entscheidung 033): FOR SHARE verträgt sich nicht mit dem Entfernen einer Käfigart.
+        const [sm] = await tx.select({ kaefigMasse: schau.kaefigMasse }).from(schau).where(eq(schau.id, s.id)).for("share");
+        pruefeKaefigarten([input.typ], sm?.kaefigMasse);
         const [alt] = await tx
           .select({ art: katalogeintrag.art, kaefigWahl: katalogeintrag.kaefigWahl })
           .from(katalogeintrag)

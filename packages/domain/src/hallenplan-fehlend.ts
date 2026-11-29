@@ -6,9 +6,6 @@
 import { frontDerReihe, plaetzeJePlatte, teilGroesse, type Blick, type Halle, type Hallenplan, type PlanTier, type Rechteck } from "./hallenplan";
 import { kaefigMass, type KaefigMasse, type KaefigTyp } from "./kaefige";
 
-/** Käfigarten, für die es im Editor einen Käfigblock gibt. */
-export const KAEFIGBLOCK_TYPEN: readonly KaefigTyp[] = ["grosskaefig", "huehner", "zwerghuehner", "tauben", "stamm"];
-
 export interface FehlendeKaefige {
   typ: KaefigTyp;
   anzahl: number;
@@ -27,7 +24,8 @@ export function fehlendeKaefige(ohnePlatz: PlanTier[], masse: KaefigMasse | null
     let g = gruppen.get(t.typ);
     if (!g) {
       const mass = kaefigMass(t.typ, masse);
-      const einsetzen = !mass ? null : t.typ === "voliere" ? "voliere" : KAEFIGBLOCK_TYPEN.includes(t.typ) ? "kaefigblock" : null;
+      // Jede Käfigart außer der Voliere steht auf Grundplatten, also als Käfigblock (auch eigene, Entscheidung 038).
+      const einsetzen = !mass ? null : t.typ === "voliere" ? "voliere" : "kaefigblock";
       g = { typ: t.typ, anzahl: 0, tiere: [], einsetzen, noetig: 0 };
       gruppen.set(t.typ, g);
     }

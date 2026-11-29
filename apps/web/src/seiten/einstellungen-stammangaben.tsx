@@ -1,4 +1,4 @@
-import { kaefigNameLang, sortierungText, UNTERSUCHUNG_ARTEN, type KaefigMasse, type KaefigTyp, type Untersuchung } from "@schau/domain";
+import { kaefigFolgeVoll, kaefigNameLang, sortierungText, UNTERSUCHUNG_ARTEN, type KaefigMasse, type KaefigTyp, type Untersuchung } from "@schau/domain";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { fehlerText } from "../lib";
@@ -319,10 +319,14 @@ const KAEFIG_FOLGE_VORSCHLAG: KaefigTyp[] = ["voliere", "stamm", "grosskaefig", 
  * der Halle stehen; innerhalb eines Blocks gilt die Ausstellungsfolge. Aus = nach Sparten.
  */
 function KaefigFolge({ wert, setzen, gesperrt, masse }: { wert: KaefigTyp[] | null; setzen: (f: KaefigTyp[] | null) => void; gesperrt: boolean; masse: KaefigMasse }) {
-  const ts = useOberflaeche().schau.einstellungen.stammangaben;
+  const o = useOberflaeche();
+  const ts = o.schau.einstellungen.stammangaben;
+  // Eigene Käfigarten, die in der gespeicherten Folge fehlen, stehen hinten (so zählt sie auch die Nummernvergabe).
+  const voll = wert ? kaefigFolgeVoll(wert, masse) : null;
+  const name = (t: KaefigTyp) => kaefigNameLang(t, masse, o.fach);
   const schieben = (i: number, d: -1 | 1) => {
-    if (!wert) return;
-    const f = [...wert];
+    if (!voll) return;
+    const f = [...voll];
     const j = i + d;
     if (j < 0 || j >= f.length) return;
     [f[i], f[j]] = [f[j]!, f[i]!];
@@ -333,7 +337,7 @@ function KaefigFolge({ wert, setzen, gesperrt, masse }: { wert: KaefigTyp[] | nu
       <Haken
         label={ts.kaefigFolge}
         checked={!!wert}
-        onChange={(v) => setzen(v ? KAEFIG_FOLGE_VORSCHLAG : null)}
+        onChange={(v) => setzen(v ? kaefigFolgeVoll(KAEFIG_FOLGE_VORSCHLAG, masse) : null)}
         disabled={gesperrt}
         hinweis={
           gesperrt
@@ -341,16 +345,16 @@ function KaefigFolge({ wert, setzen, gesperrt, masse }: { wert: KaefigTyp[] | nu
             : ts.wirktBeimVergeben
         }
       />
-      {wert && (
+      {voll && (
         <ol className="flex flex-col gap-1">
-          {wert.map((t, i) => (
+          {voll.map((t, i) => (
             <li key={t} className="flex items-center gap-2">
               <span className="w-6 text-right text-grau">{i + 1}.</span>
-              <span className="min-w-0 flex-1 font-bold sm:min-w-40 sm:flex-none">{kaefigNameLang(t, masse)}</span>
-              <Knopf variante="leise" className="min-h-8 px-2" disabled={gesperrt || i === 0} onClick={() => schieben(i, -1)} aria-label={ts.nachVorn(kaefigNameLang(t, masse))}>
+              <span className="min-w-0 flex-1 font-bold sm:min-w-40 sm:flex-none">{name(t)}</span>
+              <Knopf variante="leise" className="min-h-8 px-2" disabled={gesperrt || i === 0} onClick={() => schieben(i, -1)} aria-label={ts.nachVorn(name(t))}>
                 ↑
               </Knopf>
-              <Knopf variante="leise" className="min-h-8 px-2" disabled={gesperrt || i === wert.length - 1} onClick={() => schieben(i, 1)} aria-label={ts.nachHinten(kaefigNameLang(t, masse))}>
+              <Knopf variante="leise" className="min-h-8 px-2" disabled={gesperrt || i === voll.length - 1} onClick={() => schieben(i, 1)} aria-label={ts.nachHinten(name(t))}>
                 ↓
               </Knopf>
             </li>

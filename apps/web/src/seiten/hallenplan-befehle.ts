@@ -4,7 +4,7 @@
  * Einzelreihe an der Wand. Jeder Befehl fragt nach, wo es nötig ist, und wartet auf laufende Speicherungen.
  */
 import { aktuelleSprache } from "../sprache-jetzt";
-import { aufDeutsch, grundrissUebernehmen, type Punkt, belegungImPlan, festGeometrie, type Halle, halleSchluessel, type KaefigPlatz, oberflaeche, type OberflaecheTexte, platzImPlan, serverText, vonHandGeplant, wandAusrichtung, wandDrehungenAnwenden, type WandSeite } from "@schau/domain";
+import { aufDeutsch, grundrissUebernehmen, type Punkt, belegungImPlan, festGeometrie, kaefigTypen, type Halle, halleSchluessel, type KaefigPlatz, oberflaeche, type OberflaecheTexte, platzImPlan, serverText, vonHandGeplant, wandAusrichtung, wandDrehungenAnwenden, type WandSeite } from "@schau/domain";
 import { fehlerText } from "../lib";
 import { useOberflaeche, useSprache } from "../sprache";
 import { trpc } from "../trpc";
@@ -33,7 +33,10 @@ export function usePlanBefehle({ d, plan, schauId, e, setAuswahl, versetzen, set
    * Grundplatten), gilt dasselbe wie beim Ändern von Hand: Rückfrage „Plan neu setzen?“ und danach neu setzen.
    */
   const schrittAnwenden = async (ziel: Halle, grund: string): Promise<boolean> => {
-    if (festGeometrie(ziel, d.masse) !== festGeometrie(entwurfRef.current, d.masse)) return halleNeuSetzen(() => ziel, grund);
+    // Eigene Käfigarten zählen wie am Server nur, wenn der feste Plan sie in den Reihen hat; ohne festen Plan alle
+    // (Entscheidung 038).
+    const genutzt = d.festTypen ?? kaefigTypen(d.masse);
+    if (festGeometrie(ziel, d.masse, genutzt) !== festGeometrie(entwurfRef.current, d.masse, genutzt)) return halleNeuSetzen(() => ziel, grund);
     aendern(() => ziel, { ohneVerlauf: true, grund });
     return true;
   };

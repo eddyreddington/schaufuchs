@@ -3,7 +3,7 @@
  * zurück, Leeres entfernen, Teile und fehlende Käfige einsetzen, Fläche aufziehen; dazu die Aktionen für Leiste,
  * Eigenschaften und Tastenkürzel (`aktionen`).
  */
-import { eingangAnWand, istRechteckUmriss, ueberlappt, umrissNormal, umrissSperren, umrissVon, type Belegt, fehlendeImPlan, freieStelle, type Halle, type HallenFlaeche, type HallenObjekt, type KaefigTyp, leereEntfernen, istMoebel, type MoebelArt, oberflaeche, type OberflaecheTexte, rasterAusrichten, type Rechteck, serverText, teilGroesse, type WandSeite } from "@schau/domain";
+import { eingangAnWand, istRechteckUmriss, kaefigMehrzahl, ueberlappt, umrissNormal, umrissSperren, umrissVon, type Belegt, fehlendeImPlan, freieStelle, type Halle, type HallenFlaeche, type HallenObjekt, type KaefigTyp, leereEntfernen, istMoebel, type MoebelArt, oberflaeche, type OberflaecheTexte, rasterAusrichten, type Rechteck, serverText, teilGroesse, type WandSeite } from "@schau/domain";
 import { useOberflaeche, useSprache } from "../sprache";
 import { trpc } from "../trpc";
 import { useFrage, useMeldung } from "../ui";
@@ -167,7 +167,7 @@ export function useEditorAktionen({ d, plan, schauId, e, auswahl, setAuswahl, ze
     const neu = einsaetze.map((e, i) => ({ id: `${basis}${i}`, art: e.art, ...(e.art === "kaefigblock" ? { typ: e.typ, front: e.front, auto: true } : {}), x: e.x, y: e.y, drehung: e.drehung }));
     const zaehlen = new Map<KaefigTyp, number>();
     for (const e of einsaetze) zaehlen.set(e.typ, (zaehlen.get(e.typ) ?? 0) + 1);
-    const liste = (x: OberflaecheTexte) => [...zaehlen].map(([typ, n]) => (typ === "voliere" ? x.halleWerkzeuge.gemeinsam.volieren(n) : x.halleWerkzeuge.aktionen.bloeckeArt(n, x.fach.KAEFIG_TYP_MEHRZAHL[typ]))).join(", ");
+    const liste = (x: OberflaecheTexte) => [...zaehlen].map(([typ, n]) => (typ === "voliere" ? x.halleWerkzeuge.gemeinsam.volieren(n) : x.halleWerkzeuge.aktionen.bloeckeArt(n, kaefigMehrzahl(typ, d.masse, x.fach)))).join(", ");
     const was = liste(t);
     const hinweis = mitAusrichtung(
       aendern,

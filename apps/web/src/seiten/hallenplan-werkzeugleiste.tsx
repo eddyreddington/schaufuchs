@@ -1,11 +1,11 @@
 /**
  * Werkzeugleiste des Hallenplan-Editors (Auswählen, Einsetzen, Drehen, Entfernen, Zoom, Menü „Plan“).
  */
-import { type HallenFlaeche, type HallenObjekt, type KaefigMasse, type KaefigTyp } from "@schau/domain";
+import { type HallenFlaeche, type HallenObjekt, kaefigblockTypen, type KaefigMasse, type KaefigTyp } from "@schau/domain";
 import { useOberflaeche } from "../sprache";
 import { kaefigNameT } from "./hallenplan-teile";
 import { MenueEintrag, MenueKopf, MenueTrenner, strg, WzGruppe, WzKnopf, WzMenue } from "./hallenplan-werkzeuge";
-import { type Aktionen, BLOCK_TYPEN } from "./hallenplan-geometrie";
+import { type Aktionen } from "./hallenplan-geometrie";
 
 /**
  * Werkzeugleiste des Editors: Auswahl, Rückgängig/Wiederholen, Einsetzen, Bearbeiten der Auswahl, Ansicht und das Menü
@@ -105,7 +105,7 @@ export function Werkzeugleiste({
               ))}
               <MenueTrenner />
               <MenueKopf>{tl.kaefige}</MenueKopf>
-              {BLOCK_TYPEN.map((typ) => (
+              {kaefigblockTypen(masse).map((typ) => (
                 <MenueEintrag
                   key={typ}
                   symbol="block"

@@ -41,3 +41,4 @@ Entscheidung bekommt eine neue Datei; die alte erhält „Stand: ersetzt durch N
 | [035](035-bankdaten-an-zeile-gebunden.md) | Bankdaten an ihre Zeile gebunden, Einladungslinks verschlüsselt im Postausgang |
 | [036](036-anmeldung-gehaertet.md) | Anmeldung gehärtet: Gerätekennzeichen, Langzeitgrenze für Codes, Notfallcodes mit Schlüssel, SMTP nur mit TLS |
 | [037](037-betrieb-pruefsummen-und-schluessel.md) | Betrieb: Prüfsummen und Digests, Notfallblatt, Einrichtungscode im Selbstbau |
+| [038](038-eigene-kaefigarten.md) | Eigene Käfigarten: bei den Käfigmaßen der Schau, wie Einzelkäfige wählbar und planbar |

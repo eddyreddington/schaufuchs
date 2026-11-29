@@ -1,4 +1,4 @@
-import { kaefigMass, kaefigName, kaefigTyp, MELDEARTEN, ohneEszett, pruefeBesatz, standardBesatz, texte, type Alter, type KaefigMasse, type KaefigRegel, type Meldeart, type Sprache, type Texte } from "@schau/domain";
+import { istEigeneKaefigart, kaefigBezeichnung, kaefigMass, kaefigName, kaefigTyp, MELDEARTEN, ohneEszett, pruefeBesatz, standardBesatz, texte, type Alter, type KaefigMasse, type KaefigRegel, type Meldeart, type Sprache, type Texte } from "@schau/domain";
 import { useEffect, useId, useRef, useState } from "react";
 import { centZuText, parseEuro } from "../lib";
 import { useSprache, useTexte } from "../sprache";
@@ -286,11 +286,11 @@ function kaefigText(p: Position, regeln: KaefigRegel[], masse: KaefigMasse, t: T
   const typ = kaefigTyp({ art: p.art, sparte: wahl?.sparte, rasse: wahl?.rasse }, regeln);
   if (!typ) return t.tiere.ohneKaefig;
   if (sprache === "de" || sprache === "de-CH") return t.tiere.kaefig(sprache === "de" ? kaefigName(typ, masse) : ohneEszett(kaefigName(typ, masse)));
-  // Andere Sprachen: nur das Maß, bei Stamm und Voliere mit übersetztem Namen davor.
+  // Andere Sprachen: nur das Maß, bei Stamm und Voliere mit übersetztem Namen davor, bei eigenen Arten mit ihrem Namen.
   const m = kaefigMass(typ, masse);
   const zahl = (n: number) => String(n).replace(".", sprache === "en" ? "." : ",");
   const mass = m ? `${zahl(m.breite)} × ${zahl(m.tiefe)} × ${zahl(m.hoehe)} cm` : "";
-  const name = typ === "stamm" || typ === "voliere" ? t.meldeart[typ] : "";
+  const name = typ === "stamm" || typ === "voliere" ? t.meldeart[typ] : istEigeneKaefigart(typ) ? kaefigBezeichnung(typ, masse) : "";
   return t.tiere.kaefig([name, mass].filter(Boolean).join(" "));
 }
 

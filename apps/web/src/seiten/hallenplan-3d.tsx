@@ -4,7 +4,7 @@
  * demselben Plan wie die 2D-Zeichnung; die Szene baut hallenplan-3d-welt.ts. three.js lädt nur mit dieser Seite
  * (dynamischer Import), die übrigen Seiten bleiben klein.
  */
-import { aussehenVon, verkleidungVon, hallenSzene, LOCALE, richterFarbe, type Halle, type Hallenplan, type KaefigMasse, type Aufsteller, type SzeneTier, KAEFIG_TYP_LABEL } from "@schau/domain";
+import { aussehenVon, verkleidungVon, hallenSzene, LOCALE, richterFarbe, type Halle, type Hallenplan, type KaefigMasse, type Aufsteller, type SzeneTier, KAEFIG_TYP_LABEL, kaefigBezeichnung } from "@schau/domain";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useOberflaeche, useSprache } from "../sprache";
 import { ot } from "../sprache-jetzt";
@@ -73,7 +73,7 @@ export default function Hallenplan3D({
     const beiZeigen = (e: PointerEvent) => {
       if (e.pointerType === "touch" && e.buttons) return;
       const k = w.treffer(e);
-      setZeiger(k ? { x: e.clientX, y: e.clientY, text: kaefigText(k, richterName) } : null);
+      setZeiger(k ? { x: e.clientX, y: e.clientY, text: kaefigText(k, richterName, masse) } : null);
     };
     const weg = () => setZeiger(null);
     w.renderer.domElement.addEventListener("pointermove", beiZeigen);
@@ -215,7 +215,7 @@ export default function Hallenplan3D({
 }
 
 /** Angaben beim Draufzeigen: Nummer und Rasse, nie der Aussteller. */
-function kaefigText(k: Treffer, richterName: Map<number, string>): string[] {
+function kaefigText(k: Treffer, richterName: Map<number, string>, masse: KaefigMasse): string[] {
   const o = ot();
   const d = o.halleBild.dreiD;
   if (k.art === "voliere") {
@@ -224,7 +224,7 @@ function kaefigText(k: Treffer, richterName: Map<number, string>): string[] {
     return k.tier ? [`${k.tier.nr ? d.nr(k.tier.nr) : ""}${k.tier.rasse}`, name, ...richterZeile(k.tier, richterName)] : [name, d.frei];
   }
   const t = k.kaefig.tier;
-  if (!t) return [d.freierPlatz, `${o.fach.KAEFIG_TYP_LABEL[k.kaefig.typ]} · ${k.kaefig.ort}`];
+  if (!t) return [d.freierPlatz, `${kaefigBezeichnung(k.kaefig.typ, masse, o.fach)} · ${k.kaefig.ort}`];
   return [`${t.nr ? d.nr(t.nr) : ""}${t.rasse}`, `${t.sparte} · ${k.kaefig.ort}`, ...richterZeile(t, richterName)];
 }
 

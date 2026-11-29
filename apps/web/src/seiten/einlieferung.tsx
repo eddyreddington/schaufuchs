@@ -1,4 +1,4 @@
-import { KAEFIG_TYPEN, kaefigMass, serverText, type KaefigMasse, type KaefigTyp, type Nachweisart, type OberflaecheTexte } from "@schau/domain";
+import { kaefigName, kaefigNameLang, kaefigTypen, serverText, type KaefigMasse, type KaefigTyp, type Nachweisart, type OberflaecheTexte } from "@schau/domain";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { datumZeit, fehlerText, formatEuro, formatKatalognummer, heuteIso, alterLabel } from "../lib";
 import { useSchauId } from "../rahmen";
@@ -21,12 +21,7 @@ const HILFE: Record<Modus, string> = {
  * (wie `kaefigNameLang`).
  */
 function kaefigText(typ: KaefigTyp, masse: KaefigMasse | null | undefined, f: OberflaecheTexte["fach"], mitZweck: boolean): string {
-  const m = kaefigMass(typ, masse);
-  if (!m) return f.KAEFIG_TYP_LABEL[typ];
-  const cm = (n: number) => String(n).replace(".", ",");
-  const text = `${cm(m.breite)} × ${cm(m.tiefe)} × ${cm(m.hoehe)} cm`;
-  if (typ === "stamm" || typ === "voliere") return `${f.KAEFIG_TYP_LABEL[typ]} ${text}`;
-  return mitZweck ? `${text} – ${f.KAEFIG_FUER[typ]}` : text;
+  return mitZweck ? kaefigNameLang(typ, masse, f) : kaefigName(typ, masse, f);
 }
 
 export function Einlieferung() {
@@ -277,7 +272,7 @@ function AusstellerKarte({ t, schauId, modus }: { t: Treffer; schauId: number; m
                         className={`min-w-44 max-w-64 text-sm ${x.kaefigWahl ? "border-stroh-dunkel font-semibold" : ""}`}
                       >
                         <option value="">{te.automatisch(kaefigText(x.kaefigAuto, masse, o.fach, true))}</option>
-                        {KAEFIG_TYPEN.filter((k) => k !== x.kaefigAuto || k === x.kaefigWahl).map((k) => (
+                        {kaefigTypen(masse).filter((k) => k !== x.kaefigAuto || k === x.kaefigWahl).map((k) => (
                           <option key={k} value={k}>{kaefigText(k, masse, o.fach, true)}</option>
                         ))}
                       </Auswahl>

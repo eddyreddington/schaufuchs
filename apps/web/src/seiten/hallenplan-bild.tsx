@@ -361,7 +361,7 @@ export function PlanBild({
                     <text x={g.x + g.width / 2} y={g.y + g.height / 2} fontSize={Math.min(g.width, g.height) * 0.3} textAnchor="middle" dominantBaseline="central" fill="#7c8696">
                       {t.frei}
                     </text>
-                    <title>{`${t.freierPlatzTitel(kaefigBezeichnung(f.typ as KaefigTyp))}${f.etage ? t.etage(f.etage + 1) : ""}`}</title>
+                    <title>{`${t.freierPlatzTitel(kaefigBezeichnung(f.typ as KaefigTyp, masse))}${f.etage ? t.etage(f.etage + 1) : ""}`}</title>
                     {markiert(fz) && auswahlRahmen(g)}
                   </g>
                 );
