@@ -1,6 +1,6 @@
 <h1 id="handbuch-für-die-ausstellungsleitung">Handbuch für die
 Ausstellungsleitung</h1>
-<p>SchauFUCHS 1.23.1 · Stand 27. November 2026</p>
+<p>SchauFUCHS 1.24.0 · Stand 29. November 2026</p>
 <p>Dieses Handbuch richtet sich an die Ausstellungsleitung, also an
 alle, die in SchauFUCHS die Rolle <strong>Administrator</strong> haben.
 Es führt Sie von der Anmeldung über die Einrichtung des Vereins bis
@@ -39,12 +39,12 @@ Authenticator-App ein und klicken Sie erneut auf „Anmelden“.</li>
 <strong>Notfallcode</strong> (siehe 1.3).</p>
 <p>Nach der Anmeldung steht links die Seitenleiste: oben das Logo mit
 dem Namen und darunter klein die Versionsnummer (z. B. „Version
-1.23.1“), dann „Alle Schauen“, der Gruppe „Verein“ („Aussteller“,
+1.24.0“), dann „Alle Schauen“, der Gruppe „Verein“ („Aussteller“,
 „Spender“, „Import“, „Verein und Datenschutz“), der Gruppe „Einrichtung“
 („Rassen und Farbenschläge“, „Benutzer“) und „Hilfe“; Gruppen klappen
 per Klick auf die Überschrift zu und auf (siehe 5.1). Ganz unten steht
 ein Knopf mit Ihren Initialen und Ihrem Namen; er klappt Name, Verein,
-Rolle mit der Versionsnummer („SchauFUCHS 1.23.1“), die Darstellung
+Rolle mit der Versionsnummer („SchauFUCHS 1.24.0“), die Darstellung
 (siehe 1.5), „Mein Zugang“ und „Abmelden“ auf. Über dem Inhalt zeigt
 eine schmale Zeile, wo Sie gerade sind, zum Beispiel „Demo-Vereinsschau
 2026 / Meldungen“. Auf schmalen Bildschirmen (Tablet hochkant, Handy)
@@ -2726,19 +2726,24 @@ damit alle drei Platz haben), vier 50er auf 200 × 50 cm, fünf 40er auf
 höchstens 2,15 m passen. In der Tabelle stellen Sie je Käfigart ein
 eigenes Plattenmaß (Länge × Tiefe in cm, beide angeben) und die Zahl der
 Käfige je Platte ein; leer heißt automatisch, der Platzhalter zeigt den
-Wert. Unter <strong>Etagen</strong> tragen Sie ein, wie viele Käfige
-einer Art übereinander stehen (1 bis 4, leer heißt eine): Bei zwei
-Etagen trägt eine Platte mit fünf 40er-Käfigen zehn Tiere. Der Plan
-stellt dann Spalte für Spalte, unten zuerst (unten Nr. 1, darüber Nr. 2,
-daneben unten Nr. 3 …), und zeigt jeden Käfig als eigenes Feld: die
-Grundfläche quer geteilt, das untere vorn am Gang. Auch Nachmeldungen,
-freie Plätze, Käfigblöcke, „Nach Plan nummerieren“ und die 3D-Ansicht
-kennen die Etagen. Daneben steht, wie viele Platten Sie für die
-gemeldeten Tiere brauchen. „Grundplatten speichern“ übernimmt die Werte;
-der Hallenplan stellt die Platten danach auf, und die Änderung steht im
-Protokoll. Die Maße gelten für Meldung, Einlieferung und Einstellungen
-und werden in jede neue Schau übernommen – die Käfige gehören ja dem
-Verein.</p>
+Wert. Unter <strong>kleinere Platten</strong> tragen Sie kürzere Platten
+aus Ihrem Bestand ein, z. B. „140, 70“: Passt am Ende einer Reihe keine
+ganze Platte mehr, stellt der Plan dort die längste kleinere, die noch
+passt, statt den Rest leer zu lassen. Mitten im Plan stehen immer ganze
+Platten. Die Aufbauliste nennt kleine Platten mit ihrer Länge, z. B. „8
++ 1 × 0,70 m“. Längen in ganzen Zentimetern eingeben, nicht in Metern.
+Unter <strong>Etagen</strong> tragen Sie ein, wie viele Käfige einer Art
+übereinander stehen (1 bis 4, leer heißt eine): Bei zwei Etagen trägt
+eine Platte mit fünf 40er-Käfigen zehn Tiere. Der Plan stellt dann
+Spalte für Spalte, unten zuerst (unten Nr. 1, darüber Nr. 2, daneben
+unten Nr. 3 …), und zeigt jeden Käfig als eigenes Feld: die Grundfläche
+quer geteilt, das untere vorn am Gang. Auch Nachmeldungen, freie Plätze,
+Käfigblöcke, „Nach Plan nummerieren“ und die 3D-Ansicht kennen die
+Etagen. Daneben steht, wie viele Platten Sie für die gemeldeten Tiere
+brauchen. „Grundplatten speichern“ übernimmt die Werte; der Hallenplan
+stellt die Platten danach auf, und die Änderung steht im Protokoll. Die
+Maße gelten für Meldung, Einlieferung und Einstellungen und werden in
+jede neue Schau übernommen – die Käfige gehören ja dem Verein.</p>
 <p><strong>Anderer Käfig für ein einzelnes Tier:</strong> Bei der
 Einlieferung können Sie und die Helfer für jedes Tier einen anderen
 Käfig wählen, z. B. wenn für ein Zwerghuhn nur noch ein Großkäfig frei
@@ -2779,6 +2784,21 @@ durchgehend sind – nach dem Festschreiben geht das nicht mehr: Eine dann
 geänderte Größe ändert keine Käfignummern, das Tier bleibt in seinem
 Block.</p>
 </blockquote>
+<h5 id="eigene-käfigarten">Eigene Käfigarten</h5>
+<p>Reichen die festen Käfigarten nicht, legen Sie unter „Käfige“ mit
+<strong>„Eigene Käfigart anlegen“</strong> weitere an, z. B. einen
+50er-Käfig für große Tauben neben den 40ern. Sie geben einen Namen,
+wahlweise die Mehrzahl und wofür der Käfig gedacht ist, und das Innenmaß
+(Breite × Tiefe × Höhe in cm) an.</p>
+<p>Eine eigene Käfigart verhält sich wie die festen: Sie wählen sie je
+Rasse (Reiter „Käfiggröße je Rasse“) oder bei der Einlieferung je Tier.
+Unter „Grundplatten“ bekommt sie ein eigenes Plattenmaß, Käfige je
+Platte und Etagen, im Hallenplan eigene Platten und einen eigenen
+Käfigblock unter „Einsetzen“. Sie zählt im Käfigbedarf, in der
+Blockfolge und auf den Drucken und wird wie die Maße in die nächste
+Schau übernommen.</p>
+<p>„Ändern“ neben der Art ändert Namen und Maß. „Entfernen“ geht erst,
+wenn kein Tier, keine Rasse und kein Käfigblock mehr darauf steht.</p>
 <h4 id="hallenplan">Hallenplan</h4>
 <figure>
 <img src="/hilfe/bilder/hallenplan.jpg"
