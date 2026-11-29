@@ -1,5 +1,12 @@
 # SchauFUCHS 1.24 – Versionshinweise
 
+## 1.24.1 (29.11.2026)
+
+- **Tier in einen größeren Käfig:** Beim Versetzen im Hallenplan darf ein Tier in den passenden oder einen größeren
+  Käfig (Breite, Tiefe und Höhe jeweils mindestens so groß), z. B. eine Taube in einen freien Hühnerkäfig oder einen
+  Hühner-Käfigblock. Getauscht wird, wenn auch das andere Tier in den bisherigen Käfig passt. Das Tier behält den
+  Käfig im festen Plan; Aufbauliste und 3D zeigen den Käfig, in dem es steht. Ein zu kleiner Käfig wird abgelehnt.
+
 ## 1.24.0 (29.11.2026)
 
 - **Eigene Käfigarten:** Unter „Käfige“ legt die Ausstellungsleitung mit „Eigene Käfigart anlegen“ weitere Käfigarten

@@ -1,7 +1,7 @@
 {
   "name": "@schau/server",
   "private": true,
-  "version": "1.24.0",
+  "version": "1.24.1",
   "license": "EUPL-1.2",
   "type": "module",
   "scripts": {
