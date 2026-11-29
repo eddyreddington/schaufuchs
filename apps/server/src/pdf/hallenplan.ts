@@ -4,7 +4,7 @@
  * darüber ein knapper Kopf (Schau, Halle, Stand), darunter eine kleine Legende. Große Hallen werden verkleinert, nie
  * abgeschnitten. Die Aufbauliste ist ein eigenes PDF.
  */
-import { druckFormateLesen, hallenplanBlatt, istRechteckUmriss, tuerOeffnung, umrissVersetzt, umrissVon, reihenSchilder, frontDerReihe, kaefigKanten, type Blick, type Strecke, objektFront, blockPlatz, druckMassstab, etagenStreifen, etagenVon, istMoebel, kaefigName, moebelStuecke, nummernBereiche, planeHalle, richterFarbe, richterFolge, richterSchraffur, zeichnungDerHalle, type Hallenplan, type KaefigTyp, type PlanKaefig, type Rechteck } from "@schau/domain";
+import { druckFormateLesen, hallenplanBlatt, plattenText, istRechteckUmriss, tuerOeffnung, umrissVersetzt, umrissVon, reihenSchilder, frontDerReihe, kaefigKanten, type Blick, type Strecke, objektFront, blockPlatz, druckMassstab, etagenStreifen, etagenVon, istMoebel, kaefigName, moebelStuecke, nummernBereiche, planeHalle, richterFarbe, richterFolge, richterSchraffur, zeichnungDerHalle, type Hallenplan, type KaefigTyp, type PlanKaefig, type Rechteck } from "@schau/domain";
 import type { schau } from "../db/schema";
 import { planTiere } from "../routers/katalog";
 import { erzeugePdf, GRAU, MM, SANS, SANS_FETT, SERIF_FETT, tabelle, TINTE, type Doc } from "./basis";
@@ -405,7 +405,8 @@ export async function aufbaulistePdf(s: Schau): Promise<Buffer> {
             `R${r.nr}`,
             nummernBereiche(r.kaefige.map((k) => alsNummer(k.nr))) || "–",
             [zusammen(r.kaefige.map((k) => k.typ)), r.freiePlaetze?.length ? `frei: ${zusammen(r.freiePlaetze.map((f) => f.typ))}` : ""].filter(Boolean).join(", "),
-            String(platten.length),
+            // Verschiedene Längen (kleinere Platten, Entscheidung 039) aufgeschlüsselt, damit der Aufbau die richtigen legt.
+            plattenText(platten),
             `${meter(platten.reduce((n, p) => n + p.laenge, 0))} m`,
             [...new Set(r.kaefige.map((k) => k.rasse))].join(", "),
             namen(r.kaefige),
@@ -432,7 +433,7 @@ export async function aufbaulistePdf(s: Schau): Promise<Buffer> {
             "Zus.",
             "",
             zusammen([...plan.reihen.flatMap((r) => r.kaefige), ...plan.volieren].map((k) => k.typ)),
-            String(plan.reihen.reduce((n, r) => n + r.platten.filter((p) => !p.entfernt).length, 0)),
+            plattenText(plan.reihen.flatMap((r) => r.platten.filter((p) => !p.entfernt))),
             `${meter(plan.reihen.reduce((n, r) => n + r.platten.filter((p) => !p.entfernt).reduce((m, p) => m + p.laenge, 0), 0))} m`,
             "",
             "",

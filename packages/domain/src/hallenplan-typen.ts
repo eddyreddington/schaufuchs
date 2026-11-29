@@ -66,6 +66,11 @@ export interface Halle {
   jePlatte?: Partial<Record<KaefigTyp, number>>;
   /** Grundplatte je Käfigart, abweichend von der Vorgabe (siehe `platteFuer`), z. B. 160 × 40 für 40er-Käfige. */
   plattenMass?: Partial<Record<KaefigTyp, Grundplatte>>;
+  /**
+   * Kleinere Grundplatten je Käfigart (Länge in cm, Tiefe wie die Hauptplatte, Entscheidung 039): stehen am Ende eines
+   * Reihenstücks, wo keine ganze Platte mehr passt. Siehe `kleinePlattenFuer`.
+   */
+  kleinePlatten?: Partial<Record<KaefigTyp, number[]>>;
   /** Käfige übereinander je Käfigart (Etagen auf einer Grundplatte); fehlt die Angabe, eine Etage. Siehe `etagenVon`. */
   etagen?: Partial<Record<KaefigTyp, number>>;
   flaechen: HallenFlaeche[];
@@ -305,6 +310,8 @@ export interface FesterPlan {
 
 export interface PlanPlatte {
   typ: KaefigTyp;
+  /** Kleinere Platte am Reihenende (Entscheidung 039) – in der Aufbauliste eigens genannt. */
+  klein?: boolean;
   /** Lage im Reihensystem. */
   x: number;
   y: number;

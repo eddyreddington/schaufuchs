@@ -67,7 +67,7 @@ async function verwendung(tx: Tx, schauId: number, typ: EigenerKaefigTyp, a: Awa
 /** Halle ohne die Angaben je Käfigart (Platten, Käfige je Platte, Etagen) für die entfernte Art. */
 function halleOhne(h: Halle, typ: EigenerKaefigTyp): Halle {
   const ohne = <T extends object | undefined>(x: T): T => (x ? (Object.fromEntries(Object.entries(x).filter(([k]) => k !== typ)) as T) : x);
-  return { ...h, jePlatte: ohne(h.jePlatte), plattenMass: ohne(h.plattenMass), etagen: ohne(h.etagen) };
+  return { ...h, jePlatte: ohne(h.jePlatte), plattenMass: ohne(h.plattenMass), kleinePlatten: ohne(h.kleinePlatten), etagen: ohne(h.etagen) };
 }
 
 export const katalogKaefigarten = {
@@ -115,7 +115,7 @@ export const katalogKaefigarten = {
       await tx.update(schau).set({ kaefigMasse: rest, halle, kaefigFolge }).where(eq(schau.id, s.id));
       // Mit allem, was mit wegfällt (Angaben in der Halle, Platz in der Blockfolge) – so lässt es sich nachvollziehen.
       const jeArt = (x: object | undefined) => (x as Record<string, unknown> | undefined)?.[input.typ];
-      const mitWeg = { jePlatte: jeArt(a.halle?.jePlatte), plattenMass: jeArt(a.halle?.plattenMass), etagen: jeArt(a.halle?.etagen), blockfolge: a.kaefigFolge?.indexOf(input.typ) ?? -1 };
+      const mitWeg = { jePlatte: jeArt(a.halle?.jePlatte), plattenMass: jeArt(a.halle?.plattenMass), kleinePlatten: jeArt(a.halle?.kleinePlatten), etagen: jeArt(a.halle?.etagen), blockfolge: a.kaefigFolge?.indexOf(input.typ) ?? -1 };
       await protokolliere(tx, { schauId: s.id, tabelle: "schau", datensatzId: s.id, aktion: "Käfigart entfernt", alt: { [input.typ]: alt, ...mitWeg }, neu: null, akteur: ctx });
     });
     return { ok: true };

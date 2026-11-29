@@ -484,7 +484,7 @@ Hallenplan – Rechnen mit Rechtecken und Blickrichtungen: Drehen, Front einer R
 - `eingangsGang()` – Gang vor einem Eingang oder Notausgang (samt dem Ausgang selbst): in Fluchtrichtung, so breit wie der Ausgang und einen Gang tief – seitlich danebe …
 - `blockPlatz()` – Lage eines Platzes in einem eingesetzten Käfigblock: die Plätze liegen entlang der langen Seite, je Spalte die Etagen übereinander (gezählt unten z …
 
-### hallenplan-reihen.ts (340 Z.)
+### hallenplan-reihen.ts (353 Z.)
 Hallenplan – Stellen im Reihensystem: Reihen und ihre Abschnitte, Grundplatten und Käfige streng in Katalogfolge, Volieren im Volierenbereich, Plat …
 
 - `planeAusgeglichen()` – Automatische Aufstellung mit ruhigem Bild (Rückmeldung 14.11.2026): Die Tiere stehen streng in Katalogfolge Reihe für Reihe, lückenlos – auch über …
@@ -518,7 +518,7 @@ Tests: `hallenplan-tueren.test.ts`
 - `tuerAufbau()` – Tür in einer Öffnung `breite` × `hoehe` (cm): ab `ZWEIFLUEGELIG_AB` (oder wie `fluegel` sagt) zwei gleiche Flügel mit den Griffen zur Mitte, sonst …
 - Typen: `TuerArt`
 
-### hallenplan-typen.ts (362 Z.)
+### hallenplan-typen.ts (369 Z.)
 Hallenplan – Datentypen: Halle mit Flächen und eingesetzten Teilen, Rechteck und Blickrichtung, gerechneter Plan (Reihen, Platten, Käfige, freie Pl …
 
 - `NummerFolge` (Typ) – Einstellung „Nach Plan nummerieren“ (Rückmeldung 22.11.2026).
@@ -579,7 +579,7 @@ Tests: `hallenplan-versetzen.test.ts`
 - `mitBelegung()` – Fester Plan mit der Belegung, wie der Plan sie zeigt: je Reihenplatz das Tier dort (ein nicht mehr gemeldetes Tier bleibt eingetragen – kommt es zu …
 - Typen: `VersetzenErgebnis`
 
-### hallenplan-vorgaben.ts (140 Z.)
+### hallenplan-vorgaben.ts (177 Z.)
 Hallenplan – Vorgaben und Maße: Halle mit allen Vorgaben (`halleNormal`), Schlüssel für den Stand einer Halle, Größe eingesetzter Teile, Standards …
 
 - `halleNormal()` – Halle mit allen Vorgaben ausgefüllt – ältere gespeicherte Hallen haben noch nicht jedes Feld.
@@ -595,6 +595,9 @@ Hallenplan – Vorgaben und Maße: Halle mit allen Vorgaben (`halleNormal`), Sch
 - `platteFuer()` – Grundplatte einer Käfigart (Länge entlang der Reihe, Tiefe quer dazu) und wie viele Käfige darauf stehen.
 - `ETAGEN_MAX` – Höchstens so viele Etagen übereinander.
 - `etagenVon()` – Etagen einer Käfigart: eigene Angabe (1 bis 4), sonst eine.
+- `kleinePlattenNormal()` – Kleinere Platten einheitlich: je Art die Längen absteigend ohne Doppelte, ohne leere Listen; ganz leer = nicht da.
+- `plattenText()` – Plattenzahl für die Aufbauliste; kleinere Platten (Entscheidung 039) mit ihrer Länge dazu, damit der Aufbau die richtigen legt: „8 + 1 × 0,70 m“.
+- `kleinePlattenFuer()` – Kleinere Grundplatten einer Käfigart (Entscheidung 039), längste zuerst: nur kürzer als die Hauptplatte (`platteFuer`) und lang genug für mindesten …
 - `plaetzeJePlatte()` – Plätze auf einer Grundplatte: Käfige nebeneinander × Etagen.
 - `etagenNormal()` – Nur Angaben über einer Etage; leer = nicht da.
 - `etageFeld()` – Etage nur, wenn nicht unten (so bleiben Pläne ohne Etagen wie bisher).
@@ -996,7 +999,7 @@ Sammelt alle Exporte (`export * from …`).
 
 - `halleWerkzeuge`
 
-### halle.ts (249 Z.)
+### halle.ts (253 Z.)
 
 - `halle`
 
@@ -1189,7 +1192,7 @@ Bezeichnungen aus der Fachlogik (`@schau/domain`), wie die Oberfläche sie zeigt
 
 - `halleWerkzeuge` – Texte der Oberfläche: halleWerkzeuge (Entscheidung 022) – Werkzeugleiste, Befehle und Aktionen des Hallenplan-Editors, kleine Teile (Tiere ohne Pla …
 
-### halle.ts (248 Z.)
+### halle.ts (252 Z.)
 
 - `halle` – Texte der Oberfläche: halle – Seiten „Käfige“ und „Hallenplan“ mit den Eigenschaften im Editor (Entscheidung 022).
 
@@ -1395,7 +1398,7 @@ Texte der Oberfläche: vorlagen (Entscheidung 022) – Druckvorlagen (Bewertungs
 
 - `halleWerkzeuge`
 
-### halle.ts (248 Z.)
+### halle.ts (252 Z.)
 
 - `halle`
 
@@ -1584,7 +1587,7 @@ Sammelt alle Exporte (`export * from …`).
 
 - `halleWerkzeuge`
 
-### halle.ts (248 Z.)
+### halle.ts (252 Z.)
 
 - `halle`
 
@@ -1777,7 +1780,7 @@ Sammelt alle Exporte (`export * from …`).
 
 - `halleWerkzeuge`
 
-### halle.ts (248 Z.)
+### halle.ts (252 Z.)
 
 - `halle`
 
@@ -1966,7 +1969,7 @@ Sammelt alle Exporte (`export * from …`).
 
 - `halleWerkzeuge`
 
-### halle.ts (250 Z.)
+### halle.ts (254 Z.)
 
 - `halle`
 
@@ -2280,7 +2283,7 @@ Tests: `zuwendungsbestaetigung.test.ts`
 - `betragFelder()` – Betrag in Ziffern und Buchstaben (BMF Nr. 5).
 - `sachSaetze()` – Text der Sachzuwendung: Bezeichnung und die zutreffenden Sätze zur Herkunft und zu den Unterlagen.
 
-Weitere Tests: `abrechnung-gesamt.test.ts`, `domain.test.ts`, `einteilung-jugend.test.ts`, `fristen.test.ts`, `hallenplan-3d-umriss.test.ts`, `hallenplan-etagen.test.ts`, `hallenplan-frei.test.ts`, `hallenplan-lueckenlos.test.ts`, `hallenplan-nummerfolge.test.ts`, `hallenplan-ueberlappt.test.ts`, `kaefige-eigene.test.ts`, `katalog-gliederung.test.ts`, `katalog-sortierung.test.ts`, `oberflaeche.test.ts`, `preisbindung.test.ts`, `protokoll-maske.test.ts`, `sprachen.test.ts`, `stammdaten-gruppe.test.ts`, `stiftung.test.ts`, `zusatzpreise.test.ts`
+Weitere Tests: `abrechnung-gesamt.test.ts`, `domain.test.ts`, `einteilung-jugend.test.ts`, `fristen.test.ts`, `hallenplan-3d-umriss.test.ts`, `hallenplan-etagen.test.ts`, `hallenplan-frei.test.ts`, `hallenplan-kleine-platten.test.ts`, `hallenplan-lueckenlos.test.ts`, `hallenplan-nummerfolge.test.ts`, `hallenplan-ueberlappt.test.ts`, `kaefige-eigene.test.ts`, `katalog-gliederung.test.ts`, `katalog-sortierung.test.ts`, `oberflaeche.test.ts`, `preisbindung.test.ts`, `protokoll-maske.test.ts`, `sprachen.test.ts`, `stammdaten-gruppe.test.ts`, `stiftung.test.ts`, `zusatzpreise.test.ts`
 
 ## tRPC-Prozeduren `apps/server/src/routers`
 
@@ -2454,7 +2457,7 @@ Einlieferung in der Halle: Ringnummer, Käfig je Tier, Suche, Status (Einlieferu
 - `halle.statusSetzen` mutation · angemeldet
 - `halle.vetSetzen` mutation · angemeldet – Nachweise bei der Einlieferung: ND-Impfung (Hühner, Puten), PMV-Impfung (Tauben), Untersuchung Wassergeflügel.
 
-### routers/katalog/gemeinsam.ts (281 Z.)
+### routers/katalog/gemeinsam.ts (291 Z.)
 Gemeinsames für Katalog und Hallenplan: Eingabe der Halle (Schemas), Grundriss prüfen, Plan neu setzen, Tiere für den Plan.
 
 Keine Prozeduren (Hilfen für die Router).
@@ -2487,7 +2490,7 @@ Eigene Käfigarten (Entscheidung 038): anlegen, ändern, entfernen.
 - `katalog.kaefigartAendern` mutation · admin
 - `katalog.kaefigartEntfernen` mutation · admin – Nur, wenn nichts mehr auf die Art verweist; ihre Angaben in der Halle und in der Blockfolge fallen mit weg.
 
-### routers/katalog/kaefige.ts (225 Z.) → `katalog`
+### routers/katalog/kaefige.ts (230 Z.) → `katalog`
 Käfige und Grundplatten: Käfigbedarf, Aufsteller und Sockelbild, Grundplatten, Käfigregeln und -maße.
 
 - `katalog.kaefigbedarf` query · angemeldet – Käfigbedarf: je Käfiggröße die gemeldeten und bestätigten Tiere (ohne fehlende) und die Käfignummern (= Katalognummern) der bestätigten.
@@ -2906,7 +2909,7 @@ Prozeduren: katalog.kaefigInfo
 ### hallenplan-tuer.tsx (29 Z.)
 Auswahl „Tür“ eines gewählten Eingangs oder Ausgangs (3D, Entscheidung 028): wie Wand, Glastür, Holztür oder offen.
 
-### hallenplan-uebersicht.tsx (219 Z.)
+### hallenplan-uebersicht.tsx (220 Z.)
 Anzeige unter dem Hallenplan: Legende der Zeichnung, „Platz“ (gestellt, ohne Platz, frei) und die Aufbauliste je Reihe.
 
 ### hallenplan-vorschlaege.tsx (208 Z.)
@@ -2938,8 +2941,12 @@ Prozeduren: datenimport.laeufe, datenimport.lesen, datenimport.pruefen, datenimp
 Eigene Käfigarten (Entscheidung 038): anlegen, ändern (Name, Mehrzahl, Zweck, Maß) und entfernen – auf der Seite „Käfige“, nur für die Ausstellungs …
 Prozeduren: katalog.kaefigartAendern, katalog.kaefigartAnlegen, katalog.kaefigartEntfernen
 
-### kaefige.tsx (539 Z.) – `/schau/:schauId/kaefige`
-Prozeduren: katalog.aufstellerSetzen, katalog.kaefigMassSetzen, katalog.kaefigRegelSetzen, katalog.kaefigbedarf, katalog.plattenSetzen, katalog.sockelBildEntfernen, katalog.sockelBildSetzen
+### kaefige-grundplatten.tsx (169 Z.)
+Reiter „Grundplatten“ der Seite „Käfige“: Plattenmaß, Käfige je Platte, Etagen und kleinere Platten je Käfigart.
+Prozeduren: katalog.plattenSetzen
+
+### kaefige.tsx (400 Z.) – `/schau/:schauId/kaefige`
+Prozeduren: katalog.aufstellerSetzen, katalog.kaefigMassSetzen, katalog.kaefigRegelSetzen, katalog.kaefigbedarf, katalog.sockelBildEntfernen, katalog.sockelBildSetzen
 
 ### kassenbuch.tsx (337 Z.) – `/schau/:schauId/kassenbuch`
 Prozeduren: kasse.belege, kasse.kassenbewegung, kasse.kassenbuch, kasse.tagesabschluss
@@ -3143,7 +3150,7 @@ Je Datei: Zeilen, Beschreibung, exportierte Namen.
 - `dokumente-kasse.ts` (355 Z.) – Belege der Kasse: Kaufbeleg mit Ausgabeschein (Verkauf), Kassenbericht der Barkasse, Einzahlungsquittung und Eigenbeleg. · kaufbelegPdf, kassenberichtPdf, kassenbelegPdf
 - `dokumente.ts` (500 Z.) · bewertungskartenPdf, ausstellerUnterlagenPdf, abrechnungPdf
 - `girocode.ts` (38 Z.) – GiroCode im PDF (Entscheidung 021): QR-Code als Vektorgrafik (scharf in jedem Druck), daneben Bankverbindung und Verwendungszweck. · GIROCODE_GROESSE, qrZeichnen, giroCodeBlock
-- `hallenplan.ts` (445 Z.) – Hallenplan als PDF: genau ein Blatt DIN A4 oder A3 (Formatvorgabe der Schau, Entscheidung 029) – der Plan füllt es (Querformat, wenn die Zeichnung … · hallenplanPdf, aufbaulistePdf
+- `hallenplan.ts` (446 Z.) – Hallenplan als PDF: genau ein Blatt DIN A4 oder A3 (Formatvorgabe der Schau, Entscheidung 029) – der Plan füllt es (Querformat, wenn die Zeichnung … · hallenplanPdf, aufbaulistePdf
 - `illustrationen.ts` (31 Z.) – Historische Stiche für Titelseite und Spartenköpfe (apps/server/stiche, Quellen in QUELLEN.md). · stichBild, stichFuer
 - `katalog-anhang.ts` (152 Z.) – Katalog-PDF, Anhang: kommende Schauen, Anzeigen der Förderer und Notizseiten bis zur vollen Heftlage. · kommendeSchauenSeite, anzeigenSeiten, notizSeiten
 - `katalog-hilfen.ts` (65 Z.) – Katalog-PDF, gemeinsame Hilfen ohne PDF: Kurzvorschau-Auswahl, Anzahltexte („3 Stämme“) und der Bildnachweis (Adressen kürzen, Urheber bereinigen, … · KURZ_JE_ABTEILUNG, kurzauswahl, anzahlText, kurzeAdresse, urheberKurz, bildnachweisTeile, bildnachweis
@@ -3344,6 +3351,7 @@ Laufen nacheinander gegen eine Datenbank (Einstieg `apps/server/src/ablauf.test.
 - `91-anmeldung-haertung.ts` (232 Z.) – Anmeldung: Langzeitgrenze für den zweiten Faktor mit Hinweismail, Notfallcodes mit Schlüssel, Gerätekennzeichen gegen Aussperren hinter derselben A …
 - `92-betrieb-gesund-einrichtung.ts` (72 Z.) – Betrieb: Was `/api/gesund` Besuchern über den Proxy zeigt (Entscheidung 024, Nachtrag) und die Ersteinrichtung im Browser ohne gesetzten EINRICHTUN …
 - `93-eigene-kaefigarten.ts` (102 Z.) – Eigene Käfigarten (Entscheidung 038): anlegen, ändern, wählen, im Plan, entfernen, Übernahme in die nächste Schau.
+- `94-kleine-platten.ts` (34 Z.) – Kleinere Grundplatten je Käfigart (Entscheidung 039): speichern, bleiben beim Speichern der Halle, Protokoll, im Plan.
 - `kontext.ts` (55 Z.) – Gemeinsamer Zustand und Hilfen für den Schau-Ablauf (ablauf.test.ts und die Teile in diesem Ordner).
 - `sperren-hilfe.ts` (36 Z.) – Hilfen für Tests zum gleichzeitigen Arbeiten (Entscheidung 033): statt fester Wartezeit nachsehen, ob die Gegenseite tatsächlich auf eine Sperre wa …
 - Außerdem: `einteilung.test.ts`, `veterinaeraemter.test.ts`

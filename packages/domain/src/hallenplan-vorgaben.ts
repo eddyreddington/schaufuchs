@@ -20,6 +20,7 @@ export function halleNormal(h: Halle): Halle {
     plattenMass: h.plattenMass ?? {},
     // Leer wie nicht da (ältere Hallen haben das Feld nicht; Schlüssel und feste Geometrie bleiben dieselben).
     etagen: etagenNormal(h.etagen),
+    kleinePlatten: kleinePlattenNormal(h.kleinePlatten),
     objekte: h.objekte ?? [],
     reihenVersatz: h.reihenVersatz ?? [],
     plattenVersatz: h.plattenVersatz ?? [],
@@ -120,6 +121,42 @@ export function etagenVon(typ: KaefigTyp, halle: Pick<Halle, "etagen">): number 
   if (typ === "voliere") return 1;
   const e = Math.floor(halle.etagen?.[typ] ?? 1);
   return Math.min(ETAGEN_MAX, Math.max(1, Number.isFinite(e) ? e : 1));
+}
+
+/**
+ * Kleinere Platten einheitlich: je Art die Längen absteigend ohne Doppelte, ohne leere Listen; ganz leer = nicht da. So
+ * ändern „70, 140“ statt „140, 70“ weder den Schlüssel der Halle noch den festen Plan.
+ */
+export function kleinePlattenNormal(k: Halle["kleinePlatten"]): Halle["kleinePlatten"] {
+  const n = Object.fromEntries(
+    Object.entries(k ?? {})
+      .filter(([, v]) => v?.length)
+      .map(([t, v]) => [t, [...new Set(v)].sort((a, b) => b - a)]),
+  );
+  return Object.keys(n).length ? n : undefined;
+}
+
+/**
+ * Plattenzahl für die Aufbauliste; kleinere Platten (Entscheidung 039) mit ihrer Länge dazu, damit der Aufbau die
+ * richtigen legt: „8 + 1 × 0,70 m“. Ohne sie nur die Zahl (wie bisher).
+ */
+export function plattenText(platten: { laenge: number; klein?: boolean }[]): string {
+  const je = new Map<number, number>();
+  for (const p of platten) if (p.klein) je.set(p.laenge, (je.get(p.laenge) ?? 0) + 1);
+  if (!je.size) return String(platten.length);
+  const teile = [...je].sort((a, b) => b[0] - a[0]).map(([l, n]) => `${n} × ${(l / 100).toFixed(2).replace(".", ",")} m`);
+  return [String(platten.length - [...je.values()].reduce((a, b) => a + b, 0)), ...teile].join(" + ");
+}
+
+/**
+ * Kleinere Grundplatten einer Käfigart (Entscheidung 039), längste zuerst: nur kürzer als die Hauptplatte (`platteFuer`)
+ * und lang genug für mindestens einen Käfig; je Platte so viele Käfige, wie darauf passen (höchstens so viele wie auf
+ * der Hauptplatte, also auch „Käfige je Platte“). Doppelte Längen fallen weg.
+ */
+export function kleinePlattenFuer(typ: KaefigTyp, mass: { breite: number; tiefe: number }, halle: Pick<Halle, "platte" | "jePlatte" | "plattenMass" | "etagen" | "kleinePlatten">): { laenge: number; n: number }[] {
+  const haupt = platteFuer(typ, mass, halle);
+  const laengen = [...new Set(halle.kleinePlatten?.[typ] ?? [])].filter((l) => l < haupt.laenge - 1e-6).sort((a, b) => b - a);
+  return laengen.map((laenge) => ({ laenge, n: Math.min(haupt.n, Math.floor((laenge + 1e-6) / mass.breite)) })).filter((k) => k.n >= 1);
 }
 
 /** Plätze auf einer Grundplatte: Käfige nebeneinander × Etagen. */

@@ -1,7 +1,7 @@
 /**
  * Anzeige unter dem Hallenplan: Legende der Zeichnung, „Platz“ (gestellt, ohne Platz, frei) und die Aufbauliste je Reihe.
  */
-import { type Halle, istMoebel, type KaefigMasse, type KaefigTyp, nummernBereiche, type PlanKaefig, richterFarbe } from "@schau/domain";
+import { type Halle, istMoebel, type KaefigMasse, type KaefigTyp, nummernBereiche, type PlanKaefig, plattenText, richterFarbe } from "@schau/domain";
 import { useOberflaeche } from "../sprache";
 import { Abschnitt, Marke, TabellenRahmen } from "../ui";
 import { alsNummer, BAU, type Daten, lage, meter, type Plan, plattenJeArt, richterNamen, zusammenfassen } from "./hallenplan-geometrie";
@@ -133,7 +133,8 @@ export function PlatzUebersicht({ plan, halle, masse, platziert }: { plan: Plan;
 export function Aufbauliste({ plan, masse, richter }: { plan: Plan; masse: KaefigMasse; richter: Daten["richter"] }) {
   // Tiere in eingesetzten Volieren zählen mit.
   const inTeilen = plan.objekte.filter((o) => o.tier).map((o) => ({ ...o.tier!, typ: "voliere" as KaefigTyp }));
-  const plattenZusammen = plan.reihen.reduce((n, r) => n + r.platten.filter((pl) => !pl.entfernt).length, 0);
+  // Verschiedene Längen (kleinere Platten, Entscheidung 039) aufgeschlüsselt.
+  const plattenZusammen = plattenText(plan.reihen.flatMap((r) => r.platten.filter((pl) => !pl.entfernt)));
   const laengeZusammen = plan.reihen.reduce((n, r) => n + r.platten.filter((pl) => !pl.entfernt).reduce((m, pl) => m + pl.laenge, 0), 0);
   const t = useOberflaeche();
   const tu = t.halleWerkzeuge.uebersicht;
@@ -170,7 +171,7 @@ export function Aufbauliste({ plan, masse, richter }: { plan: Plan; masse: Kaefi
                   {zusammenfassen(r.kaefige.map((k) => k.typ as KaefigTyp), masse)}
                   {r.freiePlaetze?.length ? `${r.kaefige.length ? ", " : ""}${tu.frei(zusammenfassen(r.freiePlaetze.map((f) => f.typ as KaefigTyp), masse))}` : ""}
                 </td>
-                <td className="text-right tabular-nums">{r.platten.filter((pl) => !pl.entfernt).length}</td>
+                <td className="text-right tabular-nums">{plattenText(r.platten.filter((pl) => !pl.entfernt))}</td>
                 <td className="whitespace-nowrap text-right tabular-nums">{meter(r.platten.filter((pl) => !pl.entfernt).reduce((n, pl) => n + pl.laenge, 0))} m</td>
                 <td className="text-sm">{[...new Set(r.kaefige.map((k) => k.rasse))].join(", ")}</td>
                 <td className="text-sm">{richterNamen(r.kaefige, richter)}</td>

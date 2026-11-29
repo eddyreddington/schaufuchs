@@ -42,3 +42,4 @@ Entscheidung bekommt eine neue Datei; die alte erhält „Stand: ersetzt durch N
 | [036](036-anmeldung-gehaertet.md) | Anmeldung gehärtet: Gerätekennzeichen, Langzeitgrenze für Codes, Notfallcodes mit Schlüssel, SMTP nur mit TLS |
 | [037](037-betrieb-pruefsummen-und-schluessel.md) | Betrieb: Prüfsummen und Digests, Notfallblatt, Einrichtungscode im Selbstbau |
 | [038](038-eigene-kaefigarten.md) | Eigene Käfigarten: bei den Käfigmaßen der Schau, wie Einzelkäfige wählbar und planbar |
+| [039](039-kleinere-grundplatten.md) | Kleinere Grundplatten je Käfigart, nur am echten Ende eines Reihenstücks |

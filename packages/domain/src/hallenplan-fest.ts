@@ -34,7 +34,7 @@ export function festGeometrie(h: Halle, masse: KaefigMasse | null | undefined, g
   const genutztSet = new Set(genutzt);
   const zaehlt = (typ: string) => !istEigeneKaefigart(typ) || genutztSet.has(typ);
   const nur = <T,>(x: Partial<Record<string, T>> | undefined, wert: (v: T) => unknown = (v) => v) => (x ? Object.fromEntries(Object.entries(x).filter(([k]) => zaehlt(k)).map(([k, v]) => [k, v === undefined ? v : wert(v)])) : x);
-  return stabilerText({ breite: n.breite, laenge: n.laenge, umriss: n.umriss, richtung: n.richtung, gang: n.gang, wandreihen: n.wandreihen, wandreiheSeite: n.wandreihen ? n.wandreiheSeite : undefined, wandBuendig: n.wandBuendig, hauptgang: n.hauptgang, platte: n.platte, jePlatte: nur(n.jePlatte), plattenMass: nur(n.plattenMass), etagen: nur(n.etagen), masse: nur(masse ?? {}, massAllein) });
+  return stabilerText({ breite: n.breite, laenge: n.laenge, umriss: n.umriss, richtung: n.richtung, gang: n.gang, wandreihen: n.wandreihen, wandreiheSeite: n.wandreihen ? n.wandreiheSeite : undefined, wandBuendig: n.wandBuendig, hauptgang: n.hauptgang, platte: n.platte, jePlatte: nur(n.jePlatte), plattenMass: nur(n.plattenMass), kleinePlatten: nur(n.kleinePlatten), etagen: nur(n.etagen), masse: nur(masse ?? {}, massAllein) });
 }
 
 /**

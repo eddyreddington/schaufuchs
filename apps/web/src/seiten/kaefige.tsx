@@ -1,12 +1,13 @@
-import { AUFSTELLER_STANDARD, verkleidungVon, type Aufsteller, ETAGEN_MAX, istEigeneKaefigart, kaefigFuer, kaefigTypen, kaefigeJePlatte, kaefigMass, platteFuer, kaefigName, kaefigNameLang, type KaefigMasse, type KaefigTyp, type OberflaecheTexte, serverText } from "@schau/domain";
+import { AUFSTELLER_STANDARD, verkleidungVon, type Aufsteller, istEigeneKaefigart, kaefigFuer, kaefigTypen, kaefigMass, kaefigName, kaefigNameLang, type KaefigMasse, type KaefigTyp, type OberflaecheTexte, serverText } from "@schau/domain";
 import { useState, type ReactNode } from "react";
 import { BILD_TYPEN } from "../ablage";
 import { fehlerText } from "../lib";
 import { useSchauId } from "../rahmen";
 import { useIstAdmin } from "../rolle";
 import { useOberflaeche, useSprache } from "../sprache";
-import { trpc, type Ausgabe } from "../trpc";
+import { trpc } from "../trpc";
 import { EigeneKaefigartAktionen, EigeneKaefigartAnlegen } from "./kaefige-eigene";
+import { Grundplatten } from "./kaefige-grundplatten";
 import { Abschnitt, Auswahl, DateiAblage, Eingabe, FehlerAnzeige, Feld, Haken, HilfeLink, Hinweis, Knopf, Laden, Leer, ReiterLeiste, ReiterTafel, Seitenkopf, Speicherleiste, useMeldung, useReiter } from "../ui";
 
 /**
@@ -119,7 +120,7 @@ export function Kaefige() {
       )}
       {tafel(
         "grundplatten",
-        <Grundplatten key={`${d.platte.laenge}-${d.platte.tiefe}-${JSON.stringify(d.jePlatte)}-${JSON.stringify(d.plattenMass)}-${JSON.stringify(d.etagen)}`} schauId={schauId} d={d} darf={istAdmin} />,
+        <Grundplatten key={`${d.platte.laenge}-${d.platte.tiefe}-${JSON.stringify(d.jePlatte)}-${JSON.stringify(d.plattenMass)}-${JSON.stringify(d.etagen)}-${JSON.stringify(d.kleinePlatten)}`} schauId={schauId} d={d} darf={istAdmin} />,
       )}
       {tafel(
         "aufsteller",
@@ -274,146 +275,6 @@ function MassZelle({ schauId, typ, masse, label, darf }: { schauId: number; typ:
         {t.allgemein.abbrechen}
       </Knopf>
     </form>
-  );
-}
-
-/**
- * Grundplatten: Maß der Platte, auf der die Käfige stehen, und wie viele Käfige einer Art auf einer Platte stehen
- * (leer = automatisch aus Platte und Käfigbreite). Gilt für den Hallenplan; dazu der Plattenbedarf je Käfigart.
- */
-function Grundplatten({ schauId, d, darf }: { schauId: number; d: Ausgabe["katalog"]["kaefigbedarf"]; darf: boolean }) {
-  const t = useOberflaeche();
-  const tk = t.halle.kaefige;
-  const utils = trpc.useUtils();
-  const meldung = useMeldung();
-  const [je, setJe] = useState<Record<string, string>>(Object.fromEntries(Object.entries(d.jePlatte).map(([k, v]) => [k, String(v)])));
-  // Etagen je Käfigart (leer = eine).
-  const [et, setEt] = useState<Record<string, string>>(Object.fromEntries(Object.entries(d.etagen ?? {}).filter(([, v]) => (v ?? 1) > 1).map(([k, v]) => [k, String(v)])));
-  // Plattenmaß je Käfigart: Länge und Tiefe in cm; beide leer = Vorgabe.
-  const [eigen, setEigen] = useState<Record<string, { laenge: string; tiefe: string }>>(
-    Object.fromEntries(Object.entries(d.plattenMass).flatMap(([k, v]) => (v ? [[k, { laenge: String(v.laenge), tiefe: String(v.tiefe) }]] : []))),
-  );
-  // Stand beim Laden bzw. letzten Speichern – für „Speichern“ oben rechts.
-  const [stand, setStand] = useState(() => JSON.stringify({ je, eigen, et }));
-  const geaendert = darf && d.hatHalle && JSON.stringify({ je, eigen, et }) !== stand;
-  const speichern = trpc.katalog.plattenSetzen.useMutation({
-    onSuccess: async () => {
-      setStand(JSON.stringify({ je, eigen, et }));
-      await Promise.all([utils.katalog.kaefigbedarf.invalidate(), utils.katalog.hallenplan.invalidate(), utils.schau.get.invalidate()]);
-      meldung(tk.grundplattenGespeichert);
-    },
-    onError: (e) => meldung(fehlerText(e), "fehler"),
-  });
-  const zahl = (x: string) => Number(x.replace(",", "."));
-  // Frühere einheitliche Platte: wird unverändert mitgespeichert, bestimmt aber nichts mehr.
-  const platte = d.platte;
-  const jePlatte = Object.fromEntries(Object.entries(je).filter(([, v]) => v.trim() !== "").map(([k, v]) => [k, Math.round(zahl(v))])) as Partial<Record<KaefigTyp, number>>;
-  const plattenMass = Object.fromEntries(
-    Object.entries(eigen)
-      .filter(([, v]) => zahl(v.laenge) > 0 && zahl(v.tiefe) > 0)
-      .map(([k, v]) => [k, { laenge: zahl(v.laenge), tiefe: zahl(v.tiefe) }]),
-  ) as Partial<Record<KaefigTyp, { laenge: number; tiefe: number }>>;
-  const etagen = Object.fromEntries(Object.entries(et).filter(([, v]) => v.trim() !== "").map(([k, v]) => [k, Math.min(ETAGEN_MAX, Math.max(1, Math.round(zahl(v)) || 1))])) as Partial<Record<KaefigTyp, number>>;
-  const halbVoll = Object.entries(eigen).some(([, v]) => (zahl(v.laenge) > 0) !== (zahl(v.tiefe) > 0));
-  const typen = d.typen.filter((x) => x.typ !== "voliere");
-  return (
-    <Abschnitt titel={tk.grundplatten}>
-      {!d.hatHalle && <Hinweis className="mb-3">{tk.erstHalle}</Hinweis>}
-      <div className="overflow-x-auto">
-        <table className="tabelle">
-          <thead>
-            <tr>
-              <th scope="col">{tk.spalteKaefig}</th>
-              <th scope="col">{tk.spaltePlatte}</th>
-              <th scope="col" className="text-right">{tk.spalteAutoJePlatte}</th>
-              <th scope="col">{t.halle.kaefigeJePlatte}</th>
-              <th scope="col">{tk.spalteEtagen}</th>
-              <th scope="col" className="text-right">{tk.spaltePlatten}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {typen.map((k) => {
-              const mass = kaefigMass(k.typ as KaefigTyp, d.masse);
-              const typ = k.typ as KaefigTyp;
-              const name = kaefigNameIn(t, typ, d.masse);
-              const auto = mass ? kaefigeJePlatte(typ, mass.breite, { platte, jePlatte: {}, plattenMass }) : null;
-              const n = mass ? kaefigeJePlatte(typ, mass.breite, { platte, jePlatte, plattenMass }) : null;
-              const vorgabe = mass ? platteFuer(typ, mass, { platte, jePlatte, plattenMass: {} }) : null;
-              const wert = eigen[k.typ] ?? { laenge: "", tiefe: "" };
-              return (
-                <tr key={k.typ} className={k.gemeldet ? "" : "text-grau"}>
-                  <td className="font-bold">{name}</td>
-                  <td>
-                    <span className="flex items-center gap-1">
-                    <Eingabe
-                      aria-label={tk.plattenlaengeFuer(name)}
-                      inputMode="decimal"
-                      placeholder={vorgabe ? String(vorgabe.laenge) : ""}
-                      value={wert.laenge}
-                      onChange={(e) => setEigen({ ...eigen, [k.typ]: { ...wert, laenge: e.target.value } })}
-                      disabled={!darf}
-                      className="px-2 py-1 text-sm"
-                      style={{ width: "4.5rem" }}
-                    />
-                    ×
-                    <Eingabe
-                      aria-label={tk.plattentiefeFuer(name)}
-                      inputMode="decimal"
-                      placeholder={vorgabe ? String(vorgabe.tiefe) : ""}
-                      value={wert.tiefe}
-                      onChange={(e) => setEigen({ ...eigen, [k.typ]: { ...wert, tiefe: e.target.value } })}
-                      disabled={!darf}
-                      className="px-2 py-1 text-sm"
-                      style={{ width: "4.5rem" }}
-                    />
-                    </span>
-                  </td>
-                  <td className="text-right">{auto ?? "–"}</td>
-                  <td>
-                    <Eingabe
-                      aria-label={tk.jePlatteFuer(name)}
-                      inputMode="numeric"
-                      placeholder={auto != null ? String(auto) : ""}
-                      value={je[k.typ] ?? ""}
-                      onChange={(e) => setJe({ ...je, [k.typ]: e.target.value })}
-                      disabled={!darf}
-                      className="px-2 py-1 text-sm"
-                      style={{ width: "4rem" }}
-                    />
-                  </td>
-                  <td>
-                    <Eingabe
-                      aria-label={tk.etagenFuer(name)}
-                      inputMode="numeric"
-                      placeholder="1"
-                      value={et[k.typ] ?? ""}
-                      onChange={(e) => setEt({ ...et, [k.typ]: e.target.value })}
-                      disabled={!darf}
-                      className="px-2 py-1 text-sm"
-                      style={{ width: "3.5rem" }}
-                    />
-                  </td>
-                  <td className="text-right">{n && k.gemeldet ? Math.ceil(k.gemeldet / (n * (etagen[typ] ?? 1))) : "–"}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      {halbVoll && <Hinweis className="mt-3">{tk.halbVoll}</Hinweis>}
-      <Speicherleiste
-        sichtbar={geaendert}
-        onVerwerfen={() => {
-          const alt = JSON.parse(stand) as { je: typeof je; eigen: typeof eigen; et: typeof et };
-          setJe(alt.je);
-          setEigen(alt.eigen);
-          setEt(alt.et);
-        }}
-        onSpeichern={() => !halbVoll && speichern.mutate({ schauId, platte, jePlatte, plattenMass, etagen })}
-        laedt={speichern.isPending}
-        knopf={tk.grundplattenSpeichern}
-      />
-    </Abschnitt>
   );
 }
 

@@ -1,5 +1,5 @@
 /** Käfige und Grundplatten: Käfigbedarf, Aufsteller und Sockelbild, Grundplatten, Käfigregeln und -maße. */
-import { AUFSTELLER_STANDARD, VERKLEIDUNG_STANDARD, verkleidungVon, etagenNormal, stabilerText, GRUNDPLATTE_STANDARD, istEigeneKaefigart, kaefigTypen, kaefigName, kaefigTyp, kaefigVorschlag, nummernBereiche, type KaefigTyp } from "@schau/domain";
+import { AUFSTELLER_STANDARD, VERKLEIDUNG_STANDARD, verkleidungVon, etagenNormal, kleinePlattenNormal, stabilerText, GRUNDPLATTE_STANDARD, istEigeneKaefigart, kaefigTypen, kaefigName, kaefigTyp, kaefigVorschlag, nummernBereiche, type KaefigTyp } from "@schau/domain";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../db/client";
@@ -9,7 +9,7 @@ import { ladeEintraege } from "../../services/eintraege";
 import { pruefeNichtAbgeschlossen } from "../../services/kasse";
 import { protokolliere } from "../../services/protokoll";
 import { adminProcedure, benutzerProcedure, fehler, ladeSchau, dbId } from "../../trpc";
-import { PLATTEN_MASS, ETAGEN, JE_PLATTE, KAEFIG_TYP, kaefigartenDerHalle, pruefeKaefigarten } from "./gemeinsam";
+import { PLATTEN_MASS, ETAGEN, JE_PLATTE, KAEFIG_TYP, KLEINE_PLATTEN, kaefigartenDerHalle, kleinePlattenAus, pruefeKaefigarten } from "./gemeinsam";
 
 /** Sockelbild höchstens 2 MB – in 3D wird es ohnehin auf 512 px verkleinert. */
 const SOCKEL_BILD_MAX_BYTES = 2 * 1024 * 1024;
@@ -60,6 +60,8 @@ export const katalogKaefige = {
       platte: s.halle?.platte ?? GRUNDPLATTE_STANDARD,
       jePlatte: s.halle?.jePlatte ?? {},
       plattenMass: s.halle?.plattenMass ?? {},
+      /** Kleinere Platten je Käfigart (Längen in cm, Entscheidung 039). */
+      kleinePlatten: s.halle?.kleinePlatten ?? {},
       /** Etagen je Käfigart (fehlend = eine). */
       etagen: s.halle?.etagen ?? {},
       hatHalle: !!s.halle,
@@ -155,6 +157,8 @@ export const katalogKaefige = {
         plattenMass: PLATTEN_MASS.default({}),
         /** Etagen je Käfigart; fehlt die Angabe, bleiben die gespeicherten. */
         etagen: ETAGEN.optional(),
+        /** Kleinere Platten je Käfigart (Entscheidung 039); fehlt die Angabe, bleiben die gespeicherten. */
+        kleinePlatten: KLEINE_PLATTEN.optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -168,10 +172,11 @@ export const katalogKaefige = {
         const jePlatte = Object.fromEntries(Object.entries(input.jePlatte).filter(([, n]) => n != null));
         const plattenMass = Object.fromEntries(Object.entries(input.plattenMass).filter(([, m]) => m != null));
         const etagen = input.etagen ? etagenNormal(input.etagen) : etagenNormal(alt.etagen);
-        const { etagen: _e, ...ohneEtagen } = alt;
-        const neu = { ...ohneEtagen, platte: input.platte, jePlatte, plattenMass, ...(etagen ? { etagen } : {}) };
-        const vorher = { platte: alt?.platte ?? GRUNDPLATTE_STANDARD, jePlatte: alt?.jePlatte ?? {}, plattenMass: alt?.plattenMass ?? {}, etagen: etagenNormal(alt.etagen) ?? {} };
-        const nachher = { platte: input.platte, jePlatte, plattenMass, etagen: etagen ?? {} };
+        const { kleinePlatten } = kleinePlattenAus(input.kleinePlatten, alt);
+        const { etagen: _e, kleinePlatten: _k, ...ohneEtagen } = alt;
+        const neu = { ...ohneEtagen, platte: input.platte, jePlatte, plattenMass, ...(etagen ? { etagen } : {}), ...(kleinePlatten ? { kleinePlatten } : {}) };
+        const vorher = { platte: alt?.platte ?? GRUNDPLATTE_STANDARD, jePlatte: alt?.jePlatte ?? {}, plattenMass: alt?.plattenMass ?? {}, etagen: etagenNormal(alt.etagen) ?? {}, kleinePlatten: kleinePlattenNormal(alt.kleinePlatten) ?? {} };
+        const nachher = { platte: input.platte, jePlatte, plattenMass, etagen: etagen ?? {}, kleinePlatten: kleinePlatten ?? {} };
         if (stabilerText(vorher) === stabilerText(nachher)) return;
         await tx.update(schau).set({ halle: neu }).where(eq(schau.id, s.id));
         await protokolliere(tx, { schauId: s.id, tabelle: "schau", datensatzId: s.id, aktion: "Grundplatten", alt: vorher, neu: nachher, akteur: ctx });

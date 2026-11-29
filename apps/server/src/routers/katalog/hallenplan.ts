@@ -9,7 +9,7 @@ import { einteilTier, ladeRegeln } from "../../services/einteilung";
 import { pruefeNichtAbgeschlossen } from "../../services/kasse";
 import { protokolliere } from "../../services/protokoll";
 import { adminProcedure, benutzerProcedure, fehler, ladeSchau, dbId } from "../../trpc";
-import { etagenAus, kaefigartenDerHalle, pruefeKaefigarten, KAEFIG_PLATZ, HALLE_EINGABE, mitGeprueftemUmriss, umrissEinheitlich, planNeuSetzenIn, planTiere } from "./gemeinsam";
+import { etagenAus, kleinePlattenAus, kaefigartenDerHalle, pruefeKaefigarten, KAEFIG_PLATZ, HALLE_EINGABE, mitGeprueftemUmriss, umrissEinheitlich, planNeuSetzenIn, planTiere } from "./gemeinsam";
 
 export const katalogHallenplan = {
   /**
@@ -63,7 +63,7 @@ export const katalogHallenplan = {
   stellVorschlaegeEntwurf: adminProcedure.input(z.object({ schauId: dbId, entwurf: HALLE_EINGABE })).mutation(async ({ ctx, input }) => {
     const s = await ladeSchau(ctx.benutzer.organisationId, input.schauId);
     if (input.entwurf.breite * input.entwurf.laenge > 20_000 * 10_000) throw fehler("BAD_REQUEST", "Die Halle ist zu groß (höchstens 20.000 m²).");
-    const halle = umrissEinheitlich({ ...input.entwurf, plattenMass: input.entwurf.plattenMass ?? s.halle?.plattenMass ?? {}, ...etagenAus(input.entwurf.etagen, s.halle) });
+    const halle = umrissEinheitlich({ ...input.entwurf, plattenMass: input.entwurf.plattenMass ?? s.halle?.plattenMass ?? {}, ...kleinePlattenAus(input.entwurf.kleinePlatten, s.halle), ...etagenAus(input.entwurf.etagen, s.halle) });
     const { tiere } = await planTiere(s);
     return { ...stellVorschlaege(halle, tiere, s.kaefigMasse), basis: halleSchluessel(s.halle ?? null) };
   }),
@@ -267,7 +267,7 @@ export const katalogHallenplan = {
         if (input.basis !== undefined && input.basis !== halleSchluessel(alt?.halle ?? null))
           throw fehler("CONFLICT", "Die Halle wurde inzwischen von jemand anderem geändert – der Plan wird neu geladen, bitte die Änderung noch einmal machen.");
         const { entfernt, ...rest } = input.halle;
-        const halle: Halle = mitGeprueftemUmriss({ ...rest, plattenMass: input.halle.plattenMass ?? alt?.halle?.plattenMass ?? {}, ...etagenAus(rest.etagen, alt?.halle), ...(entfernt?.length ? { entfernt } : {}) }, s.kaefigMasse, alt?.halle ?? null);
+        const halle: Halle = mitGeprueftemUmriss({ ...rest, plattenMass: input.halle.plattenMass ?? alt?.halle?.plattenMass ?? {}, ...kleinePlattenAus(input.halle.kleinePlatten, alt?.halle), ...etagenAus(rest.etagen, alt?.halle), ...(entfernt?.length ? { entfernt } : {}) }, s.kaefigMasse, alt?.halle ?? null);
         // Im festen Plan stehen die Platten fest – ein anderer Grundriss geht nur mit „Plan neu setzen“ (wie die Reihenrichtung).
         if (alt?.fest && alt.halle && stabilerText(halleNormal(alt.halle).umriss ?? null) !== stabilerText(halleNormal(halle).umriss ?? null))
           throw fehler("BAD_REQUEST", "Ein anderer Grundriss geht im festen Plan nur mit „Plan neu setzen“.");
