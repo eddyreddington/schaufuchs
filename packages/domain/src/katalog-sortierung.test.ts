@@ -78,7 +78,7 @@ function zufallsTiere(anzahl: number, startwert: number): FolgeEintrag[] {
       alter: r(2) ? "alt" : "jung",
       istJugend: r(5) === 0,
       ausstellerName: namen[meldungId % namen.length]!,
-      verein: ["", "RGZV Calau", "rgzv calau", "GZV Ahrensdorf"][r(4)]!,
+      verein: ["", "RGZV Musterhausen", "rgzv musterhausen", "GZV Ahrensdorf"][r(4)]!,
       ausstellerId: r(9) === 0 ? null : meldungId,
       meldungId,
       position: r(5),
@@ -253,8 +253,8 @@ describe("Katalogsortierung: Verein und Ausstellernummer", () => {
     const tiere = [
       t(1, { ausstellerName: "Abel", ausstellerId: 1, verein: "GZV Ahrensdorf" }),
       t(2, { ausstellerName: "Becker", ausstellerId: 2, verein: "" }),
-      t(3, { ausstellerName: "Zander", ausstellerId: 3, verein: "RGZV Calau" }),
-      t(4, { ausstellerName: "Müller", ausstellerId: 4, verein: "rgzv calau" }),
+      t(3, { ausstellerName: "Zander", ausstellerId: 3, verein: "RGZV Musterhausen" }),
+      t(4, { ausstellerName: "Müller", ausstellerId: 4, verein: "rgzv musterhausen" }),
     ];
     expect(folge(tiere)).toEqual([1, 2, 4, 3]);
     const mitVerein = mit((s) => s.map((x) => (x.kriterium === "verein" ? { kriterium: "verein" as const } : x)));
