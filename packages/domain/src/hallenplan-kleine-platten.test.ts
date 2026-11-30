@@ -76,4 +76,18 @@ describe("Kleinere Grundplatten", () => {
     const h = { ...halle, kleinePlatten: { huehner: [70] } };
     expect(planeHalle(h, tiere(14), masse).reihen.map((r) => plattenText(r.platten))).toEqual(["2 + 1 × 0,70 m", "2 + 1 × 0,70 m"]);
   });
+
+  test("Mischen auf den Rest einer Platte: „Käfige je Platte“ gilt für alle Käfige darauf", () => {
+    // Hühnerplatte 2,10 m mit „2 je Platte“: ein Huhn, dann Tauben auf dem Rest – höchstens 2 Käfige auf der Platte.
+    const m = { ...masse, tauben: { breite: 40, tiefe: 40, hoehe: 40 } };
+    const h: Halle = { ...halle, restPlaetze: undefined, plattenMass: { huehner: { laenge: 210, tiefe: 70 } }, jePlatte: { huehner: 2 } };
+    const t: PlanTier[] = [{ ...tiere(1)[0]! }, ...tiere(4).map((x, i) => ({ ...x, id: 10 + i, nr: String(10 + i), typ: "tauben" as const, sparte: "Tauben" }))];
+    const p = planeHalle(h, t, m);
+    const erste = p.reihen.flatMap((r) => r.platten)[0]!;
+    expect(erste).toMatchObject({ typ: "huehner", gemischt: true, plaetze: 2, belegt: 2 });
+    expect(p.nichtPlatziert).toEqual([]);
+    // Ohne „Käfige je Platte“ füllt die nächste Art den Rest, soweit er reicht (wie bisher).
+    const ohne = planeHalle({ ...h, jePlatte: {} }, t, m).reihen.flatMap((r) => r.platten)[0]!;
+    expect(ohne).toMatchObject({ gemischt: true, belegt: 4 });
+  });
 });

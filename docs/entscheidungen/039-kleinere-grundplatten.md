@@ -15,7 +15,8 @@ blieb Platz leer, der kürzer war als eine ganze Platte, obwohl Vereine oft auch
 - **Leer heißt nicht da** (`kleinePlattenNormal`, sortiert, ohne Doppelte): Hallen ohne Angabe behalten Schlüssel, Plan
   und festen Plan. Die Angabe gehört zur Geometrie des festen Plans.
 - **Plätze:** Auf keiner Platte stehen mehr Käfige, als sie Plätze hat – auch nicht, wenn „Käfige je Platte“ weniger sind,
-  als hineinpassten (`spaltenEnde` in `planeImReihensystem`). Kleine Platten tragen `klein`; die Aufbauliste nennt sie mit
+  als hineinpassten (`spaltenEnde` in `planeImReihensystem`); eingetragen gilt die Zahl auch für Käfige einer anderen Art
+  auf dem Rest der Platte (`spaltenMax`). Kleine Platten tragen `klein`; die Aufbauliste nennt sie mit
   Länge („8 + 1 × 0,70 m“, `plattenText`).
 - **Speichern:** über `plattenSetzen` (mit Protokoll „Grundplatten“). Halle speichern, Plan neu setzen und
   Stellvorschläge behalten die gespeicherten, wenn die Eingabe sie nicht nennt.

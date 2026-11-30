@@ -66,7 +66,9 @@ export function planeImReihensystem(halle: Halle, tiere: PlanTier[], masse: Kaef
     const pl = platteFuer(typ, mass, halle);
     // Kleinere Platten für Reihenenden (Entscheidung 039), längste zuerst; `kuerzeste`: die kürzeste Platte dieser Art.
     const kleine = kleinePlattenFuer(typ, mass, halle);
-    return { mass, n: pl.n, etagen: pl.etagen, laenge: pl.laenge, kleine, kuerzeste: Math.min(pl.laenge, ...kleine.map((k) => k.laenge)), plattenTiefe: pl.tiefe, tiefe: Math.max(pl.tiefe, mass.tiefe) };
+    // „Käfige je Platte“ ausdrücklich eingetragen: gilt auch für Käfige einer anderen Art auf dem Rest der Platte.
+    const festeZahl = (halle.jePlatte?.[typ] ?? 0) >= 1;
+    return { mass, n: pl.n, festeZahl, etagen: pl.etagen, laenge: pl.laenge, kleine, kuerzeste: Math.min(pl.laenge, ...kleine.map((k) => k.laenge)), plattenTiefe: pl.tiefe, tiefe: Math.max(pl.tiefe, mass.tiefe) };
   };
   // Reihentiefe: tiefste Einheit, die in Reihen steht (alle Reihen gleich tief, damit die Gänge gerade bleiben).
   const typenInReihen = [...new Set(inReihen.map((t) => t.typ))];
@@ -160,9 +162,10 @@ export function planeImReihensystem(halle: Halle, tiere: PlanTier[], masse: Kaef
   const vornIn = (r: Reihe, t: number) => (r.front === "rechts" ? r.x : r.x + r.tiefe - t);
   // pos: Spalte, die gerade gefüllt wird; etage: nächste freie Etage darin (Spalte für Spalte, unten zuerst).
   // plEnde: Ende der letzten Platte; spaltenEnde: bis dahin stehen Käfige ihrer Art (so viele, wie die Platte Plätze hat –
-  // auch wenn „Käfige je Platte“ weniger sind, als hineinpassten).
-  type Stand = { ri: number; ai: number; pos: number; etage: number; plEnde: number; spaltenEnde: number; letzter: { typ: KaefigTyp; mass: { breite: number; tiefe: number }; etagen: number } | null };
-  const st: Stand = { ri: 0, ai: 0, pos: 0, etage: 0, plEnde: 0, spaltenEnde: 0, letzter: null };
+  // auch wenn „Käfige je Platte“ weniger sind, als hineinpassten). spalten: begonnene Spalten auf der Platte, spaltenMax:
+  // höchstens so viele (nur bei eingetragenem „Käfige je Platte“, sonst unbegrenzt – dann entscheidet die Länge).
+  type Stand = { ri: number; ai: number; pos: number; etage: number; plEnde: number; spaltenEnde: number; spalten: number; spaltenMax: number; letzter: { typ: KaefigTyp; mass: { breite: number; tiefe: number }; etagen: number } | null };
+  const st: Stand = { ri: 0, ai: 0, pos: 0, etage: 0, plEnde: 0, spaltenEnde: 0, spalten: 0, spaltenMax: Infinity, letzter: null };
   while (st.ri < reihen.length && !reihen[st.ri]!.abschnitte.length) st.ri++;
   st.pos = st.plEnde = st.spaltenEnde = reihen[st.ri]?.abschnitte[0]?.von ?? 0;
   /** Rest der letzten Platte bis `bis`: freie Plätze ihrer Käfigart (für Nachmeldungen). */
@@ -170,7 +173,8 @@ export function planeImReihensystem(halle: Halle, tiere: PlanTier[], masse: Kaef
     const r = reihen[st.ri];
     if (!r || !st.letzter) return;
     const { typ, mass, etagen } = st.letzter;
-    const n = Math.floor((Math.min(bis, st.spaltenEnde) - st.pos + 1e-6) / mass.breite);
+    // Eine angefangene Spalte (st.etage > 0) ist schon gezählt; weitere nur bis spaltenMax.
+    const n = Math.min(Math.floor((Math.min(bis, st.spaltenEnde) - st.pos + 1e-6) / mass.breite), st.spaltenMax - st.spalten + (st.etage > 0 ? 1 : 0));
     for (let i = 0; i < n; i++)
       for (let e = i === 0 ? st.etage : 0; e < etagen; e++) (r.freiePlaetze ??= []).push({ typ, x: vornIn(r, mass.tiefe), y: st.pos + i * mass.breite, breite: mass.breite, tiefe: mass.tiefe, ...etageFeld(e), rechteck: LEER });
   };
@@ -186,6 +190,8 @@ export function planeImReihensystem(halle: Halle, tiere: PlanTier[], masse: Kaef
     }
     st.pos = st.plEnde = st.spaltenEnde = reihen[st.ri]?.abschnitte[st.ai]?.von ?? 0;
     st.etage = 0;
+    st.spalten = 0;
+    st.spaltenMax = Infinity;
     st.letzter = null;
   };
   for (const t of inReihen) {
@@ -209,7 +215,7 @@ export function planeImReihensystem(halle: Halle, tiere: PlanTier[], masse: Kaef
       // sie ist; die Etagen gelten je Käfigart). Die Platte wird nie gekürzt.
       if (mischen && st.letzter && st.letzter.typ !== t.typ && e.mass.tiefe <= (r.platten.at(-1)?.tiefe ?? 0) + 1e-6) {
         const pos = st.etage > 0 ? st.pos + st.letzter.mass.breite : st.pos;
-        if (pos + e.mass.breite <= st.plEnde + 1e-6) {
+        if (pos + e.mass.breite <= st.plEnde + 1e-6 && st.spalten < st.spaltenMax) {
           st.pos = pos;
           // Auf dem Rest zählt die Länge der Platte (die Käfige der nächsten Art füllen ihn, soweit sie passen).
           st.spaltenEnde = st.plEnde;
@@ -219,7 +225,7 @@ export function planeImReihensystem(halle: Halle, tiere: PlanTier[], masse: Kaef
         }
       }
       // Andere Käfigart oder die Platte ist voll: der Rest der Platte bleibt frei, eine neue ganze Platte direkt daneben.
-      if ((st.letzter && st.letzter.typ !== t.typ) || st.pos + e.mass.breite > st.spaltenEnde + 1e-6) {
+      if ((st.letzter && st.letzter.typ !== t.typ) || st.pos + e.mass.breite > st.spaltenEnde + 1e-6 || (st.etage === 0 && st.spalten >= st.spaltenMax)) {
         // Steht dort ein eingesetztes Teil, beginnt die Platte dahinter.
         const passt = (laenge: number, bis: number) => hinterTeilen(r, st.plEnde, laenge) + laenge <= bis + 1e-6;
         const grenze = Math.min(a.bis, a.von + kappe);
@@ -239,7 +245,10 @@ export function planeImReihensystem(halle: Halle, tiere: PlanTier[], masse: Kaef
         st.etage = 0;
         st.plEnde = start + platte.laenge;
         st.spaltenEnde = start + Math.min(platte.laenge, platte.n * e.mass.breite);
+        st.spalten = 0;
+        st.spaltenMax = e.festeZahl ? platte.n : Infinity;
       }
+      if (st.etage === 0) st.spalten++;
       r.kaefige.push({ ...t, x: vornIn(r, e.mass.tiefe), y: st.pos, breite: e.mass.breite, tiefe: e.mass.tiefe, ...etageFeld(st.etage), rechteck: LEER });
       // Nächste Etage derselben Spalte, sonst die nächste Spalte.
       if (++st.etage >= e.etagen) {
