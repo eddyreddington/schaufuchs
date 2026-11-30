@@ -13,6 +13,23 @@ und Preisrichter sind eingebaut.
 - **Betrieb, Sicherung, Notfälle:** [docs/betrieb.md](docs/betrieb.md)
 - **Für Entwickler:** [Architektur](docs/architektur.md), [Modulkarte](docs/modulkarte.md), [Mitmachen](CONTRIBUTING.md)
 
+## So sieht es aus
+
+**Übersicht der Schau:** der Ablauf in neun Phasen, was noch zu tun ist, die wichtigsten Zahlen.
+
+![Übersicht einer Schau mit dem Ablauf in neun Phasen, offenen Aufgaben und Zahlen zu Meldungen, Katalog und Bewertung](docs/handbuch/bilder/uebersicht.jpg)
+
+**Bewertung am Tablet:** große Notenknöpfe und Textbausteine für die Preisrichter, auch ohne Netz.
+
+![Bewertungskarte am Tablet mit Noten von 97 v bis 90 b, Sondernoten und Textbausteinen](docs/handbuch/bilder/tablet-karte.jpg)
+
+**Hallenplan in 3D:** die Käfigreihen aus dem Hallenplan, farbig je Preisrichter, mit Rundgang durch die Halle.
+
+![Halle in 3D mit Käfigreihen, farbig nach Preisrichtern, Fenstern und Spielfeldlinien](docs/handbuch/bilder/hallenplan-3d.jpg)
+
+Alle Bilder zeigen die Demo-Schau mit erfundenen Daten. Weitere Bilder stehen im
+[Handbuch für die Ausstellungsleitung](docs/handbuch/ausstellungsleitung.md).
+
 ## Was die Anwendung kann
 
 | Bereich | Funktionen |
