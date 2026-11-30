@@ -1,5 +1,11 @@
 # SchauFUCHS 1.24 – Versionshinweise
 
+## 1.24.2 (30.11.2026)
+
+- **Käfige je Platte auch auf gemischten Platten:** Ist unter „Käfige“ → „Grundplatten“ eine Zahl „Käfige je Platte“
+  eingetragen, trägt eine Platte auch dann nicht mehr Käfige, wenn auf ihrem Rest Käfige der nächsten Art stehen. Ohne
+  Eintrag bleibt es wie bisher: Der Rest nimmt so viele Käfige auf, wie hineinpassen.
+
 ## 1.24.1 (29.11.2026)
 
 - **Tier in einen größeren Käfig:** Beim Versetzen im Hallenplan darf ein Tier in den passenden oder einen größeren
