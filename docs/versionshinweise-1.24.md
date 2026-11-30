@@ -1,5 +1,11 @@
 # SchauFUCHS 1.24 – Versionshinweise
 
+## 1.24.3 (30.11.2026)
+
+- **Neu veröffentlicht:** Die Versionen 1.22.0 bis 1.24.2 stehen nicht mehr auf GitHub. Ihr Inhalt steckt vollständig in
+  1.24.3. Wer eine dieser Versionen betreibt, aktualisiert mit `sudo schaufuchs update` auf 1.24.3; Daten und
+  Einstellungen bleiben, das Datenbankschema ändert sich nicht.
+
 ## 1.24.2 (30.11.2026)
 
 - **Käfige je Platte auch auf gemischten Platten:** Ist unter „Käfige“ → „Grundplatten“ eine Zahl „Käfige je Platte“
