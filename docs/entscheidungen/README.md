@@ -43,3 +43,4 @@ Entscheidung bekommt eine neue Datei; die alte erhält „Stand: ersetzt durch N
 | [037](037-betrieb-pruefsummen-und-schluessel.md) | Betrieb: Prüfsummen und Digests, Notfallblatt, Einrichtungscode im Selbstbau |
 | [038](038-eigene-kaefigarten.md) | Eigene Käfigarten: bei den Käfigmaßen der Schau, wie Einzelkäfige wählbar und planbar |
 | [039](039-kleinere-grundplatten.md) | Kleinere Grundplatten je Käfigart, nur am echten Ende eines Reihenstücks |
+| [042](042-katalog-wie-gedruckt.md) | Katalog wie gedruckt üblich: Vorgabe Geschlecht und Alter vor Aussteller, Farbenschlag als Überschrift |

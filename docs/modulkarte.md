@@ -713,17 +713,17 @@ Tests: `katalog-typografie.test.ts`
 - `KATALOG_ZIFFERN` – OpenType-Merkmal für Katalognummern, Noten und Preise: gleich breite Ziffern, damit Spalten fluchten.
 - Typen: `KatalogFamilie`, `KatalogGroessenStufe`
 
-### katalog.ts (335 Z.)
+### katalog.ts (346 Z.)
 
 - `FolgeEintrag` (Typ) – Ein Katalogeintrag mit allem, was für die Ausstellungsfolge zählt.
 - `SORTIER_KRITERIEN` – Kriterien, nach denen die Katalognummern innerhalb der Gliederung (Jugend, Käfigblöcke, Volieren und Stämme vorn) laufen.
-- `SORTIERUNG_STANDARD` – Bisherige Ausstellungsfolge: Sparte, Rasse, Farbenschlag, Meldeart, je Aussteller 1,0 jung, 1,0 alt, 0,1 jung, 0,1 alt.
+- `SORTIERUNG_STANDARD`
 - `SORTIER_LABEL`
 - `SORTIER_RICHTUNG` – Richtungen [normal, umgekehrt]; ohne Eintrag gibt es keine Wahl (Verzeichnisfolge bzw. Name A–Z).
 - `SORTIER_FEST` – Immer an, immer vorn und in dieser Reihenfolge: das Gerüst des Katalogs (Sparten- und Rassenköpfe, Rassenverzeichnis mit Nummernbereich je Rasse) u …
 - `sortierungNormal()` – Vollständige, gültige Sortierung aus einer gespeicherten (oder leeren) Liste: unbekannte und doppelte Einträge fallen weg, fehlende kommen in Vorga …
 - `istStandardSortierung()` – Ist das die Vorgabe?
-- `sortierungText()` – Kurztext: „Sparte, Rasse, Farbenschlag, Meldeart, Aussteller, Geschlecht (1,0 vor 0,1), Alter (jung vor alt)“.
+- `sortierungText()` – Kurztext: „Sparte, Rasse, Farbenschlag, Meldeart, Geschlecht (1,0 vor 0,1), Alter (jung vor alt), Aussteller“.
 - `gruppenAbteilung()` – Eigene Abteilung im Katalog, wenn Stämme und Volieren vorn stehen – sonst null (Tier steht in seiner Sparte).
 - `istJugendBlock()` – Steht das Tier im eigenen Jugendblock (Einstellung „Jugend im Katalog: eigener Block am Ende“)?
 - `JUGEND_KUERZEL` – Kürzel für ein Jugendtier an der Tierzeile des gedruckten Katalogs (Online-Ansichten: Text der Sprache).
@@ -3099,7 +3099,7 @@ Je Datei: Zeilen, Beschreibung, exportierte Namen.
 - `einrichtungscode.ts` (27 Z.) – Code für die Ersteinrichtung im Browser (auth.einrichten, Entscheidung 037). · einrichtungsCode, einrichtungsCodeMelden
 - `einteilung-vorschlag.ts` (189 Z.) – Vorschlag für die Einteilung nach Nummern (und über Nummern je Farbenschlag auch nach Rassen): Tiere in Katalogfolge auf die Preisrichter verteilen … · schlageEinteilungVor
 - `einteilung.ts` (124 Z.) · sperreEinteilung, sperreEinteilungGeteilt, einteilTier, einteilSchluessel, ladeRegeln, jugendSeparatEingeteilt, bereicheDerSchau, rassenEinteilungAnwenden, sperreEinteilungFuerMeldung, einteilungNachStatus
-- `eintraege.ts` (259 Z.) · ladeEintraege, NICHT_VEROEFFENTLICHT, verdeckeNamen, ausstellerAnzeige, bezeichnung, alsFolge, meldebetrag, meldebetraege, skalaVon
+- `eintraege.ts` (260 Z.) · ladeEintraege, NICHT_VEROEFFENTLICHT, verdeckeNamen, ausstellerAnzeige, bezeichnung, alsFolge, meldebetrag, meldebetraege, skalaVon
 - `ersteinrichtung.ts` (111 Z.) – Ersteinrichtung: Verein und erster Administrator. · ersteinrichtungAngaben, BEREITS_EINGERICHTET, richteEinMitPasswort, richteEinPerBefehl
 - `fehlertext.ts` (13 Z.) · kurzerFehler, istDoppelt
 - `gesundheitspruefung.ts` (86 Z.) – Angaben der Gesundheitsprüfung `GET /api/gesund` neben `ok` und `version` (Entscheidung 024): wann die letzte Sicherung lief, ob Migrationen offen … · gesundAngabenErlaubt, GESUND_UNBEKANNT, gesundAngaben
@@ -3141,7 +3141,7 @@ Je Datei: Zeilen, Beschreibung, exportierte Namen.
 
 - `a-bogen.ts` (324 Z.) – A-Bogen (Meldebogen) zum Ausdrucken: der Aussteller füllt ihn aus, unterschreibt und schickt ihn an die Meldestelle; mit der Unterschrift erkennt e … · aBogenPdf, aBogenFuerAusstellerPdf
 - `auskunft.ts` (296 Z.) · auskunftPdf
-- `basis.ts` (502 Z.) · MM, SERIF, SERIF_FETT, SERIF_KURSIV, SANS, SANS_FETT, SANS_KURSIV, schriftDatei, registriereSchriften, TINTE, GRAU, HAARLINIE, STANDARDFARBE, kontrast, lesbareFarbe, logoBild, design, mitVermerk, textOhnePlatzAuslassen, erzeugePdf, aufLinie, kicker, briefkopf, fusszeilen, teilSeite, seitenzahlen, tabelle, textImFeld, zeilenUmbrechen, textUmbrochen, angaben, hinweisKastenHoehe, hinweisKasten, unterschrift, ueberschrift, datumDe
+- `basis.ts` (526 Z.) · MM, SERIF, SERIF_FETT, SERIF_KURSIV, SANS, SANS_FETT, SANS_KURSIV, schriftDatei, registriereSchriften, TINTE, GRAU, HAARLINIE, STANDARDFARBE, kontrast, lesbareFarbe, logoBild, design, mitVermerk, textOhnePlatzAuslassen, erzeugePdf, aufLinie, kicker, briefkopf, fusszeilen, teilSeite, seitenzahlen, tabelle, textImFeld, zeilenUmbrechen, OHNE_SEITENWECHSEL, textUmbrochen, angaben, hinweisKastenHoehe, hinweisKasten, unterschrift, ueberschrift, datumDe
 - `beleg-blatt.ts` (28 Z.) – Papier der Belege (Kaufbeleg, Einzahlungsquittung, Eigenbeleg, Spendenquittung) nach der Formatvorgabe der Schau (Entscheidung 029): A5 quer wie bi … · belegSeite, schnittlinie
 - `bewertungskarte.ts` (325 Z.) – Bewertungskarten nach der Druckvorlage der Schau (Format, Bausteine oder Vordruck-Felder, Versatz) – dazu die Vorschau für den Designer und der Pro … · ladeKartenVorlage, kartenKopf, bewertungskartenPdf, BEISPIEL_KARTEN, zeichneKartenPdf, probedruckPdf
 - `bewertungsliste.ts` (142 Z.) – Bewertungsliste je Preisrichter (zum Mitnehmen in die Käfigreihe) wie die Papiervorlage: zwei Listen nebeneinander je A4-Seite, laufend (Formatvorg … · preisrichterListePdf
@@ -3154,10 +3154,11 @@ Je Datei: Zeilen, Beschreibung, exportierte Namen.
 - `hallenplan.ts` (447 Z.) – Hallenplan als PDF: genau ein Blatt DIN A4 oder A3 (Formatvorgabe der Schau, Entscheidung 029) – der Plan füllt es (Querformat, wenn die Zeichnung … · hallenplanPdf, aufbaulistePdf
 - `illustrationen.ts` (31 Z.) – Historische Stiche für Titelseite und Spartenköpfe (apps/server/stiche, Quellen in QUELLEN.md). · stichBild, stichFuer
 - `katalog-anhang.ts` (152 Z.) – Katalog-PDF, Anhang: kommende Schauen, Anzeigen der Förderer und Notizseiten bis zur vollen Heftlage. · kommendeSchauenSeite, anzeigenSeiten, notizSeiten
+- `katalog-aussteller.ts` (58 Z.) – Katalog-PDF: Aussteller in der Tierzeile – nie gekürzt, erst kleiner, dann Initiale, zuletzt umbrochen. · ausstellerFeldSetzen
 - `katalog-hilfen.ts` (65 Z.) – Katalog-PDF, gemeinsame Hilfen ohne PDF: Kurzvorschau-Auswahl, Anzahltexte („3 Stämme“) und der Bildnachweis (Adressen kürzen, Urheber bereinigen, … · KURZ_JE_ABTEILUNG, kurzauswahl, anzahlText, kurzeAdresse, urheberKurz, bildnachweisTeile, bildnachweis
 - `katalog-kontext.ts` (257 Z.) – Katalog-PDF, Grundlage für alle Teile: lädt die Daten der Schau, legt das PDF an und stellt die gemeinsamen Satzhilfen bereit (Seiten, Inhaltsverze … · katalogKontext
 - `katalog-schrift.ts` (29 Z.) – Schrift des Katalogs (Entscheidung 032): eine Familie – die gewählte – in drei Schnitten, dazu höchstens die Auszeichnung für den Namen der Schau a … · NORMAL, FETT, KURSIV, AUSZEICHNUNG, ZIFFERN, registriereKatalogSchrift
-- `katalog-tierteil.ts` (575 Z.) – Katalog-PDF, Tierteil: zwei oder drei Spalten bzw. Tabelle, Spartenköpfe mit Stich, Rassenköpfe mit Rassebild, Preisrichter-, Klassen- und Tierzeil … · nrVergleich, nrBereich, tierteilSetzen
+- `katalog-tierteil.ts` (572 Z.) – Katalog-PDF, Tierteil: zwei oder drei Spalten bzw. Tabelle, Spartenköpfe mit Stich, Rassenköpfe mit Rassebild, Preisrichter-, Klassen- und Tierzeil … · nrVergleich, nrBereich, tierteilSetzen
 - `katalog-titel.ts` (181 Z.) – Katalog-PDF, Titelseite: Hintergrund, Titel, Logo, Titelbild bzw. Stich und Termine je Stil. · titelseite
 - `katalog-verzeichnisse.ts` (194 Z.) – Katalog-PDF, Verzeichnisse: Rassenverzeichnis, Bildnachweis, Ausstellerverzeichnis und das am Ende nachgetragene Inhaltsverzeichnis mit Impressum. · rassenverzeichnis, bildnachweisSeite, ausstellerverzeichnis, inhaltsverzeichnis
 - `katalog-vorspann.ts` (313 Z.) – Katalog-PDF, Inhaltsteile vor dem Tierteil: Grußworte, Ausstellungsleitung und Termine, Preisrichter, Kennzahlen, Preise und Stifter, Bestimmungen, … · vorspann, ehrentafel
@@ -3165,7 +3166,7 @@ Je Datei: Zeilen, Beschreibung, exportierte Namen.
 - `meisterschaften.ts` (54 Z.) – Ergebnisse der Meisterschaften als PDF (A4): je Meisterschaft und Rasse/Farbenschlag die Rangfolge mit den gewerteten Tieren (Katalognummer und Pun … · meisterschaftenPdf
 - `preisverteilung.ts` (114 Z.) – Preisverteilung je Preisrichter als PDF: welche Preise er vergeben darf, mit Katalognummer, sobald vergeben, und leeren Zeilen zum Eintragen in der … · preisverteilungPdf
 - `spenden.ts` (261 Z.) – Spenden: Zuwendungsbestätigung nach amtlichem Muster (Geld, Sache, Sammelbestätigung mit Anlage) und die einfache Spendenquittung für die Kasse. · zuwendungsbestaetigungPdf, spendenquittungPdf
-- `umbruch.test.ts` (23 Z.) – Zeilenumbruch im Katalog (`zeilenUmbrechen`, Entscheidung 032): Ein geschütztes Leerzeichen trennt nicht – so beginnt eine umbrochene Versalzeile n …
+- `umbruch.test.ts` (40 Z.) – Zeilenumbruch im Katalog (`zeilenUmbrechen`, Entscheidung 032): Ein geschütztes Leerzeichen trennt nicht – so beginnt eine umbrochene Versalzeile n …
 - `verpflichtung.ts` (165 Z.) – Preisrichterverpflichtung: Brief nach der Briefvorlage des Vereins (Briefkopf, Anschrift im Fenster, Fußzeile wie der B-Bogen) mit der Bitte um Bew … · preisrichterVerpflichtungPdf, ladeVerpflichtungsGruppen, verpflichtungsBriefe
 
 ### Datenbank `apps/server/src/db`
@@ -3260,7 +3261,7 @@ Je Datei: Zeilen, Beschreibung, exportierte Namen.
 
 Laufen nacheinander gegen eine Datenbank (Einstieg `apps/server/src/ablauf.test.ts`); spätere Teile nutzen Daten der früheren.
 
-- `01-schau-ablauf.ts` (354 Z.) – Kompletter Durchlauf einer Schau von der Einrichtung bis zur Abrechnung.
+- `01-schau-ablauf.ts` (355 Z.) – Kompletter Durchlauf einer Schau von der Einrichtung bis zur Abrechnung.
 - `02-rechte-und-kasse.ts` (420 Z.) – Rechte, Tablet-Sperre, Kontingente, Stammdaten je Verein; Kassensperren, SEPA, Nummern, CSV.
 - `03-tablet-halle-drucke.ts` (208 Z.) – Tablet-Abgleich, Impfnachweis bei der Einlieferung, PDF-Drucke.
 - `04-meldung-katalog-sicherheit.ts` (288 Z.) – Jugendmeldung, freie Bezeichnung, Volieren/Stämme, Verkaufsliste, erhaltene Daten, Sicherheit.
@@ -3302,7 +3303,7 @@ Laufen nacheinander gegen eine Datenbank (Einstieg `apps/server/src/ablauf.test.
 - `40-hallenplan-neu-setzen.ts` (131 Z.) – Plan neu setzen (Rückmeldung 14.11.2026: „wenn ich quer auf längs gehe und neu anordne macht er quatsch“): Plan fest, Reihe und Platten verschoben, …
 - `41-hallenplan-3d.ts` (93 Z.) – Hallenplan räumlich: Aufsteller je Schau einstellen, Daten für die 3D-Ansicht ohne Ausstellernamen.
 - `42-hallenplan-moebel-etagen.ts` (105 Z.) – Hallenplan: Tische, Bänke und Garnituren als eingesetzte Teile (mit Maßen gespeichert, bleiben beim Neu-Setzen) und Etagen je Käfigart (Kapazität d …
-- `43-katalog-sortierung.ts` (106 Z.) – Reihenfolge der Katalognummern wählbar: speichern (nur Ausstellungsleitung, Vorgabe als null, Protokoll), Vergabe nach der gewählten Folge, Sperre …
+- `43-katalog-sortierung.ts` (135 Z.) – Reihenfolge der Katalognummern wählbar: speichern (nur Ausstellungsleitung, Vorgabe als null, Protokoll), Vergabe nach der gewählten Folge, Sperre …
 - `44-pruefliste-hallenplan.ts` (60 Z.) – Prüfliste ab der Phase „Halle & Katalog“: Hinweise zum Hallenplan (Tiere ohne Platz, Käfigfront zur Wand oder zu einer Reihe, Nummern nicht in Plan …
 - `45-hallenplan-tier-versetzen.ts` (162 Z.) – Tiere im Halleneditor versetzen (Rückmeldung 15.11.2026: „ich will auch käfige frei zuordnen können im halleneditor und ggf tiere versetzen“): nur …
 - `46-automatische-abmeldung.ts` (64 Z.) – Automatische Abmeldung nach Untätigkeit (Rückmeldung 15.11.2026): Frist je Rolle unter „Verein und Datenschutz“, nur die angebotenen Minuten, Proto …

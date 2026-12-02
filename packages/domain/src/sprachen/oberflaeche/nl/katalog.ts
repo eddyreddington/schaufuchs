@@ -57,7 +57,7 @@ export const katalog: OberflaecheTexte["katalog"] = {
     jugend: ", jeugd",
   },
   reihenfolge: {
-    ohneRichtung: { verein: "Dieren van een vereniging bij elkaar", aussteller: "Dieren van een inzender bij elkaar", ausstellernummer: "op nummer van de inzender" },
+    ohneRichtung: { verein: "Dieren van een vereniging bij elkaar", aussteller: "op naam van de inzender", ausstellernummer: "op nummer van de inzender" },
     richtung: {
       meldeart: { normal: "Enkel dier, stam, volière", umgekehrt: "Volière, stam, enkel dier" },
       geschlecht: { normal: "1,0 vóór 0,1", umgekehrt: "0,1 vóór 1,0" },

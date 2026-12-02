@@ -60,7 +60,7 @@ export const katalog = {
   },
   /** Reihenfolge der Katalognummern (auf der Seite „Katalognummern“). */
   reihenfolge: {
-    ohneRichtung: { verein: "Tiere eines Vereins zusammen", aussteller: "Tiere eines Ausstellers zusammen", ausstellernummer: "nach Nummer des Ausstellers" },
+    ohneRichtung: { verein: "Tiere eines Vereins zusammen", aussteller: "nach Name des Ausstellers", ausstellernummer: "nach Nummer des Ausstellers" },
     /** Richtungen [normal, umgekehrt] wie `SORTIER_RICHTUNG` der Domain. */
     richtung: {
       meldeart: { normal: "Einzeltier, Stamm, Voliere", umgekehrt: "Voliere, Stamm, Einzeltier" },

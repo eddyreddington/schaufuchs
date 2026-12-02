@@ -59,7 +59,7 @@ export const katalog: OberflaecheTexte["katalog"] = {
     jugend: ", mládež",
   },
   reihenfolge: {
-    ohneRichtung: { verein: "Zvířata jednoho spolku pohromadě", aussteller: "Zvířata jednoho vystavovatele pohromadě", ausstellernummer: "podle čísla vystavovatele" },
+    ohneRichtung: { verein: "Zvířata jednoho spolku pohromadě", aussteller: "podle jména vystavovatele", ausstellernummer: "podle čísla vystavovatele" },
     richtung: {
       meldeart: { normal: "Jednotlivé zvíře, kmen, voliéra", umgekehrt: "Voliéra, kmen, jednotlivé zvíře" },
       geschlecht: { normal: "1,0 před 0,1", umgekehrt: "0,1 před 1,0" },

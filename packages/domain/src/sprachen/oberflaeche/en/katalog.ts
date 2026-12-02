@@ -57,7 +57,7 @@ export const katalog: OberflaecheTexte["katalog"] = {
     jugend: ", youth",
   },
   reihenfolge: {
-    ohneRichtung: { verein: "Animals of a club together", aussteller: "Animals of an exhibitor together", ausstellernummer: "by exhibitor number" },
+    ohneRichtung: { verein: "Animals of a club together", aussteller: "by exhibitor name", ausstellernummer: "by exhibitor number" },
     richtung: {
       meldeart: { normal: "Single bird, breeding pen, aviary", umgekehrt: "Aviary, breeding pen, single bird" },
       geschlecht: { normal: "1,0 before 0,1", umgekehrt: "0,1 before 1,0" },

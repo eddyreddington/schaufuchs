@@ -7,10 +7,14 @@ Was für Nummern, Gliederung und Druck des Katalogs immer gilt. Überblick und D
   (`schau.katalog_gedruckt`) ändert sich keine bestehende Nummer mehr; Nachmeldungen bekommen Nummer des Vorgängers plus Unternummer.
 - Gliederung: Jugend (`schau.jugend_separat`: „eigener Block am Ende“, sonst „in der Rasse eingereiht“; `istJugendBlock()`
   für Nummern, Katalog-PDF, Kurzkatalog und Ergebnisse), Käfigblöcke, Volieren und Stämme vorn (wenn gewählt); darin Sparte, Rasse, Farbenschlag
-  fest, dann die gewählten Kriterien. Vorgabe = bisherige Folge; gespeicherte Listen ohne neue Kriterien sortieren unverändert.
+  fest, dann die gewählten Kriterien. Vorgabe (`SORTIERUNG_STANDARD`): Meldeart, Geschlecht, Alter, Aussteller
+  ([ADR 042](../entscheidungen/042-katalog-wie-gedruckt.md)); gespeicherte Listen behalten ihre Folge.
+- Tierteil in Spalten: Rassenkopf, Preisrichter, Bild, Farbenschlag als Überschrift (`farbKopf`), Klassenzeile „1,0 jung“
+  (`klassenZeile`), Tiere. Nach Spalten- oder Seitenwechsel „Rasse (Fortsetzung)“, Farbenschlag und Klasse erneut; keine
+  Überschrift ohne erste Tierzeile. In der Tabelle stehen Klasse und Farbenschlag in jeder Zeile.
 - Jugend-Kennzeichen: Bei „in der Rasse eingereiht“ bekommt jedes Jugendtier „Jgd.“ (`jugendKennzeichen()`, `JUGEND_KUERZEL`)
-  – im Katalog-PDF (auch online und im Kurzkatalog) hinter dem Aussteller, in der Legende erklärt (`ausstellerFeld` in
-  `pdf/katalog-tierteil.ts`: gleiche Größe und Grundlinie wie der Name; ist es eng, erst Mindestgröße, dann Vorname als
+  – im Katalog-PDF (auch online und im Kurzkatalog) hinter dem Aussteller, in der Legende erklärt (`ausstellerFeldSetzen` in
+  `pdf/katalog-aussteller.ts`: gleiche Größe und Grundlinie wie der Name; ist es eng, erst Mindestgröße, dann Vorname als
   Initiale, dann Kürzel kleiner, zuletzt nur der Nachname). In den öffentlichen Ergebnissen eine Marke mit dem Wort „Jugend“
   (`ergebnisse.jugend` der Sprache) in der Spalte Aussteller – kein Kürzel hinter dem Alter, das läse sich wie „jung“.
   Beim eigenen Block nie, dort steht die Überschrift. Die Ehrentafel bleibt ohne Kennzeichen.
@@ -43,4 +47,7 @@ Was für Nummern, Gliederung und Druck des Katalogs immer gilt. Überblick und D
 - Nichts mit „…“ kürzen: lieber eine Kurzform („nicht veröff.“). Lange Namen erst verkleinern, dann umbrechen – mit
   `textUmbrochen()`/`zeilenUmbrechen()` aus `basis.ts` (nie `textImFeld`, das kürzt), Höhe vorher messen
   (`zeichnen: false`), damit Spalten- und Seitenwechsel stimmen; Tierzeilen, Rassen- und Klassenköpfe, Spartenband,
-  Verzeichnisse und Kolumnentitel werden dann höher.
+  Verzeichnisse und Kolumnentitel werden dann höher. Umbrochen wird an Leerzeichen; ein Wort mit Bindestrich bleibt ganz,
+  solange es in die Zeile passt. Die Farbenschlag-Überschrift wird nicht verkleinert, sie bricht um.
+- Zeilen an fester Stelle (`doc.text` mit `width` und `lineBreak: false`) mit `OHNE_SEITENWECHSEL` (`basis.ts`):
+  Seitenwechsel bestimmt der Satz, nicht pdfkit.

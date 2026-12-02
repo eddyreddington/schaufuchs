@@ -61,7 +61,7 @@ export const katalog: OberflaecheTexte["katalog"] = {
     jugend: ", młodzież",
   },
   reihenfolge: {
-    ohneRichtung: { verein: "Zwierzęta jednego klubu razem", aussteller: "Zwierzęta jednego wystawcy razem", ausstellernummer: "według numeru wystawcy" },
+    ohneRichtung: { verein: "Zwierzęta jednego klubu razem", aussteller: "według nazwiska wystawcy", ausstellernummer: "według numeru wystawcy" },
     richtung: {
       meldeart: { normal: "Pojedynczy ptak, grupa hodowlana, woliera", umgekehrt: "Woliera, grupa hodowlana, pojedynczy ptak" },
       geschlecht: { normal: "1,0 przed 0,1", umgekehrt: "0,1 przed 1,0" },

@@ -2649,7 +2649,7 @@
  ],
  "apps/web/src/seiten/katalog-reihenfolge.tsx": [
   "Tiere eines Vereins zusammen",
-  "Tiere eines Ausstellers zusammen",
+  "nach Name des Ausstellers",
   "nach Nummer des Ausstellers",
   "Reihenfolge gespeichert – gilt beim nächsten Vergeben.",
   "fehler",
