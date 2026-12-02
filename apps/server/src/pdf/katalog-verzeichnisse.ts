@@ -44,8 +44,8 @@ export function rassenverzeichnis(K: KatalogKontext, register: Register) {
 }
 
 /** Bildnachweis: Vereinsbilder und genutzte Rassebilder mit Urheber und Lizenz. */
-export function bildnachweisSeite(K: KatalogKontext, register: Register) {
-  const { G, beitraege, bilder, bildDerRasse, genutzteBilder, k, ohne, doc, L, B, neueSeite, seitenNr, platz, abschnitt, marke } = K;
+export function bildnachweisSeite(K: KatalogKontext) {
+  const { G, beitraege, bilder, bildDerRasse, genutzteBilder, k, doc, L, B, neueSeite, platz, abschnitt, marke, seitentitel } = K;
   // ── Bildnachweis (Urheber und Lizenz, wie § 13 UrhG und die freien Lizenzen es verlangen) ──
   // Bilder des Vereins (Titelbild, Logo, Fotos zu Grußworten und Seiten) mit Angaben; eigene Fotos ohne Angaben fehlen.
   const beitragZu = (id: number) => beitraege.find((x) => x.bildId === id && x.art !== "anzeige");
@@ -54,16 +54,13 @@ export function bildnachweisSeite(K: KatalogKontext, register: Register) {
     .map((b) => ({ name: b.rolle === "titel" ? "Titelbild" : b.rolle === "logo" ? "Vereinslogo" : beitragZu(b.id)!.titel || "Foto", b }));
   const anzeigenMitBild = beitraege.some((x) => x.art === "anzeige" && x.bildId != null);
   if (genutzteBilder.size || vereinsbilder.length || anzeigenMitBild) {
-    // Ohne Rassenverzeichnis eigene Seite – sonst stünde der Nachweis mitten in den Spalten des Tierteils.
-    const eigeneSeite = ohne.has("rassenverzeichnis") || !register.size;
-    if (eigeneSeite) neueSeite({ kopf: "Bildnachweis" });
-    const seiteVorher = seitenNr();
-    platz(40 * k);
-    doc.y += 10 * k;
+    // Immer eigene Seite: direkt unter dem Rassenverzeichnis wirkte er angehängt (Rückmeldung 02.12.2026), ohne
+    // Rassenverzeichnis stünde er sonst mitten in den Spalten des Tierteils.
+    neueSeite({ kopf: "Bildnachweis" });
     abschnitt("Bildnachweis");
-    marke("bildnachweis", !eigeneSeite && seitenNr() === seiteVorher);
-    doc.font(FETT).fontSize(G.h3).fillColor(TINTE).text("Bildnachweis", L(), doc.y, { width: B() });
-    doc.y += 5 * k;
+    marke("bildnachweis");
+    // Seitentitel wie die übrigen Verzeichnisse.
+    seitentitel("Bildnachweis", "Urheber und Lizenzen der Bilder");
     // Je Bild: Bezeichnung fett, dahinter Foto und Lizenz; darunter klein die Adressen von Quelle und Lizenz.
     const zeilen = [
       ...vereinsbilder.map((v) => ({ name: v.name, b: { urheber: v.b.urheber, lizenz: v.b.lizenz, lizenzUrl: "", quelle: v.b.quelle } })),

@@ -38,7 +38,7 @@ Was für Nummern, Gliederung und Druck des Katalogs immer gilt. Überblick und D
   (`katalog.nummernVergeben`) daneben; sonst wie bisher „Katalognummern vergeben“. Nach dem Festschreiben „Nachmeldungen nummerieren“.
 - Änderungen mit `protokolliere()`; öffentlich sichtbare Gestaltung über `oeffentlichSichtbarProcedure` (erneuert Zwischenspeicher).
 - Namen im gedruckten Katalog nur mit unterschriebenem Meldebogen, im Internet zusätzlich mit Online-Einwilligung; online keine Wohnanschrift.
-- Bilder nur mit Bildnachweis (Urheber, Lizenz, Quelle).
+- Bilder nur mit Bildnachweis (Urheber, Lizenz, Quelle), immer auf eigener Seite mit Seitentitel.
 - Schrift ([ADR 032](../entscheidungen/032-eine-schriftfamilie-im-katalog.md)): ein Katalog, eine Familie – die gewählte –
   in normal, fett, kursiv; Größen nur aus `KATALOG_GROESSEN` (im Kontext `G`, im Tierteil `GT`). Auszeichnung nur für den
   Schaunamen auf der Titelseite bei „Buch, schmal“ und „Ausgewogen“. Fehlt ein Schnitt, die Regular derselben Familie.

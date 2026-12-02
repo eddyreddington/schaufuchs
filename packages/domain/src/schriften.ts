@@ -148,7 +148,7 @@ export type KatalogSeitenbereich = { schluessel: KatalogGliederungsTeil; von: nu
 
 /**
  * Seitenbereiche aus den Anfangsseiten der Teile: ein Teil reicht bis vor den nächsten, außer der nächste beginnt auf
- * derselben Seite weiter unten (`mitten`, z. B. der Bildnachweis unter dem Rassenverzeichnis).
+ * derselben Seite weiter unten (`mitten`; derzeit beginnt jeder Teil auf neuer Seite).
  */
 export function seitenbereiche(marken: { schluessel: KatalogGliederungsTeil; seite: number; mitten?: boolean }[], seitenzahl: number): KatalogSeitenbereich[] {
   const sortiert = [...marken].sort((a, b) => a.seite - b.seite);

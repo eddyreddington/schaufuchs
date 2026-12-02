@@ -1,5 +1,11 @@
 # SchauFUCHS 1.25 – Versionshinweise
 
+## 1.25.1 (02.12.2026)
+
+- **Bildnachweis auf eigener Seite:** Er steht nicht mehr direkt unter dem Rassenverzeichnis, sondern beginnt auf einer
+  neuen Seite mit Seitentitel wie die übrigen Verzeichnisse. Der Katalog kann dadurch eine Seite länger werden (mit
+  Notizseiten auch zwei bzw. vier).
+
 ## 1.25.0 (02.12.2026)
 
 - **Katalog gegliedert wie gedruckt üblich:** Im zwei- und dreispaltigen Tierteil steht der Farbenschlag als Überschrift

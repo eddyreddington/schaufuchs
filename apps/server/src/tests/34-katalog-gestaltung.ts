@@ -138,8 +138,17 @@ describe("Druckkatalog gestalten", () => {
     expect(zusammen((await katalog({ sparteNeueSeite: true })).seiten)).toBe(false);
 
     // Teile ausblenden: weg sind genau die abgewählten, Titel, Inhalt, Termine und Tierteil bleiben.
-    const alle = (await katalog({ ausgeblendet: [] })).seiten.join("");
-    for (const t of ["So lesen Sie den Katalog", "Rassenverzeichnis", "Ausstellerverzeichnis", "Notizen"]) expect(alle).toContain(t);
+    const mitAllem = await katalog({ ausgeblendet: [], rassebilder: true });
+    const alle = mitAllem.seiten.join("");
+    for (const t of ["So lesen Sie den Katalog", "Rassenverzeichnis", "Ausstellerverzeichnis"]) expect(alle).toContain(t);
+    // Notizseiten füllen nur auf (A4 auf gerade Seitenzahl, A5 auf Vierer) – hier gebraucht im A5-Heft.
+    const heft = await katalog({ ausgeblendet: [], rassebilder: true, format: "A5" });
+    expect(heft.seiten.join("")).toContain("Notizen");
+    expect((heft.seiten.length - 1) % 4).toBe(0);
+    // Bildnachweis immer auf eigener Seite, nie unter dem Rassenverzeichnis (Rückmeldung 02.12.2026).
+    const nachweisSeite = mitAllem.seiten.find((t) => t.includes("Foto: Test"))!;
+    expect(nachweisSeite).not.toContain("Rassenverzeichnis");
+    expect(nachweisSeite).toContain("Urheber und Lizenzen der Bilder");
     const ohne = await katalog({ ausgeblendet: ["legende", "rassenverzeichnis", "ausstellerverzeichnis", "notizen"], rassebilder: true });
     const text = ohne.seiten.join("");
     for (const t of ["So lesen Sie den Katalog", "Rassenverzeichnis", "Ausstellerverzeichnis", "Notizen"]) expect(text).not.toContain(t);

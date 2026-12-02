@@ -42,7 +42,7 @@ export async function katalogPdf(
   ehrentafel(K);
   const register = tierteilSetzen(K);
   rassenverzeichnis(K, register);
-  bildnachweisSeite(K, register);
+  bildnachweisSeite(K);
   ausstellerverzeichnis(K);
   await kommendeSchauenSeite(K);
   anzeigenSeiten(K);
