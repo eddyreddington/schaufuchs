@@ -12,6 +12,11 @@ export interface FolgeEintrag {
   farbFolge: number | null;
   /** Für Einträge ohne Stammdaten: freie Bezeichnung zum Sortieren. */
   freitext: string;
+  /**
+   * Farbenschlag mit Zusatz (AOC, Neuzüchtung) wie im Katalog über den Tieren. Hält bei gleichem Farbenschlag die Gruppen
+   * zusammen, die im Katalog eine eigene Überschrift haben; fehlt = keine Unterscheidung.
+   */
+  bezeichnung?: string;
   art: Meldeart;
   geschlecht: string;
   alter: Alter;
@@ -43,7 +48,7 @@ function geschlechtFolge(g: string, umgekehrt = false): number {
 
 /**
  * Kriterien, nach denen die Katalognummern innerhalb der Gliederung (Jugend, Käfigblöcke, Volieren und Stämme vorn)
- * laufen. Die Reihenfolge der Liste ist die Rangfolge.
+ * laufen. Die Vorgabe und ihre Rangfolge stehen in `STANDARD_FOLGE`.
  */
 export const SORTIER_KRITERIEN = ["sparte", "rasse", "farbenschlag", "meldeart", "verein", "aussteller", "ausstellernummer", "geschlecht", "alter"] as const;
 export type SortierKriterium = (typeof SORTIER_KRITERIEN)[number];
@@ -57,11 +62,16 @@ export interface SortierSchritt {
 }
 export type KatalogSortierung = SortierSchritt[];
 
-/** Ab Werk aus (nachträglich dazugekommen): eine Schau ohne eigene Wahl sortiert wie bisher. */
+/** Ab Werk aus (nachträglich dazugekommen). */
 const STANDARD_AUS: readonly SortierKriterium[] = ["verein", "ausstellernummer"];
 
-/** Bisherige Ausstellungsfolge: Sparte, Rasse, Farbenschlag, Meldeart, je Aussteller 1,0 jung, 1,0 alt, 0,1 jung, 0,1 alt. */
-export const SORTIERUNG_STANDARD: KatalogSortierung = SORTIER_KRITERIEN.map((kriterium) => (STANDARD_AUS.includes(kriterium) ? { kriterium, aus: true } : { kriterium }));
+/**
+ * Vorgabe wie im gedruckten Katalog üblich: Sparte, Rasse, Farbenschlag, Meldeart, dann 1,0 jung, 1,0 alt, 0,1 jung,
+ * 0,1 alt und darin die Aussteller. Bis 1.24 standen die Aussteller vor Geschlecht und Alter („je Aussteller“); das
+ * bleibt als eigene Wahl unter „Reihenfolge“ möglich, gespeicherte Listen behalten ihre Folge.
+ */
+const STANDARD_FOLGE: readonly SortierKriterium[] = ["sparte", "rasse", "farbenschlag", "meldeart", "geschlecht", "alter", "verein", "aussteller", "ausstellernummer"];
+export const SORTIERUNG_STANDARD: KatalogSortierung = STANDARD_FOLGE.map((kriterium) => (STANDARD_AUS.includes(kriterium) ? { kriterium, aus: true } : { kriterium }));
 
 export const SORTIER_LABEL: Record<SortierKriterium, string> = {
   sparte: "Sparte",
@@ -110,7 +120,7 @@ export function istStandardSortierung(s: readonly SortierSchritt[] | null | unde
   return JSON.stringify(sortierungNormal(s)) === JSON.stringify(SORTIERUNG_STANDARD);
 }
 
-/** Kurztext: „Sparte, Rasse, Farbenschlag, Meldeart, Aussteller, Geschlecht (1,0 vor 0,1), Alter (jung vor alt)“. */
+/** Kurztext: „Sparte, Rasse, Farbenschlag, Meldeart, Geschlecht (1,0 vor 0,1), Alter (jung vor alt), Aussteller“. */
 export function sortierungText(s: readonly SortierSchritt[] | null | undefined): string {
   return sortierungNormal(s)
     .filter((x) => !x.aus)
@@ -134,8 +144,9 @@ function schluessel(e: FolgeEintrag, s: SortierSchritt): (number | string)[] {
     case "rasse":
       return [e.rasseFolge ?? OHNE];
     case "farbenschlag":
-      // Ohne Verzeichnis (AOC, Neuzüchtung) nach der freien Bezeichnung.
-      return [e.farbFolge ?? OHNE, e.freitext.toLocaleLowerCase("de")];
+      // Ohne Verzeichnis (AOC, Neuzüchtung) nach der freien Bezeichnung; bei Gleichstand die Bezeichnung im Katalog, damit
+      // z. B. „lavendel (AOC)“ und „Lavendel“ nicht abwechselnd unter Geschlecht und Alter stehen.
+      return [e.farbFolge ?? OHNE, e.freitext.toLocaleLowerCase("de"), e.bezeichnung ?? ""];
     case "meldeart":
       return [meldeartFolge(e.art, !!s.umgekehrt)];
     case "verein":
@@ -145,7 +156,7 @@ function schluessel(e: FolgeEintrag, s: SortierSchritt): (number | string)[] {
       // Nummer des Ausstellers im Verein (Reihenfolge der Erfassung); ohne Nummer je Meldung dahinter.
       return [e.ausstellerId ?? 1e12 + e.meldungId];
     case "aussteller":
-      // Tiere eines Züchters stehen zusammen (auch über Nachmeldungen); ohne Ausstellernummer je Meldung, hinter allen bekannten.
+      // Nach Name; ein Züchter zählt als einer (auch über Nachmeldungen); ohne Ausstellernummer je Meldung, hinter allen bekannten.
       return [e.ausstellerName.toLocaleLowerCase("de"), e.ausstellerId ?? 1e12 + e.meldungId];
     case "geschlecht":
       return [geschlechtFolge(e.geschlecht, !!s.umgekehrt)];

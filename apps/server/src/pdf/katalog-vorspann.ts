@@ -4,7 +4,7 @@
  */
 import { bindungText, formatEuro, formatKatalognummer, JUGEND_KUERZEL, jugendKennzeichen, oeffnungszeitenZeilen, SONDERNOTE_LABEL, STANDARD_NOTENSKALA } from "@schau/domain";
 import { ausstellerAnzeige, type Eintrag } from "../services/eintraege";
-import { datumDe, GRAU, HAARLINIE, MM, TINTE } from "./basis";
+import { datumDe, GRAU, HAARLINIE, MM, OHNE_SEITENWECHSEL, TINTE } from "./basis";
 import { FETT, KURSIV, NORMAL, ZIFFERN } from "./katalog-schrift";
 import type { Beitrag, KatalogKontext } from "./katalog-kontext";
 
@@ -152,8 +152,8 @@ export function vorspann(K: KatalogKontext) {
       const b = B() / kz.length;
       kz.forEach(([zahl, text], i) => {
         if (i) doc.save().lineWidth(0.4).strokeColor(HAARLINIE).moveTo(L() + i * b, y + 4 * k).lineTo(L() + i * b, y + hoehe - 4 * k).stroke().restore();
-        doc.font(NORMAL).fontSize(G.h1).fillColor(farbe).text(zahl, L() + i * b, y, { width: b, align: "center", lineBreak: false });
-        doc.font(NORMAL).fontSize(G.klein).fillColor(GRAU).text(text.toLocaleUpperCase("de"), L() + i * b, y + 28 * k, { width: b, align: "center", characterSpacing: 1 * k, lineBreak: false });
+        doc.font(NORMAL).fontSize(G.h1).fillColor(farbe).text(zahl, L() + i * b, y, { width: b, align: "center", ...OHNE_SEITENWECHSEL });
+        doc.font(NORMAL).fontSize(G.klein).fillColor(GRAU).text(text.toLocaleUpperCase("de"), L() + i * b, y + 28 * k, { width: b, align: "center", characterSpacing: 1 * k, ...OHNE_SEITENWECHSEL });
       });
       doc.y = y + hoehe;
     }
@@ -293,13 +293,13 @@ export function ehrentafel(K: KatalogKontext) {
           platz(h + 3 * k);
           const y = doc.y;
           let x = L();
-          doc.font(FETT).fontSize(gr).fillColor(TINTE).text(formatKatalognummer(e), x, y, { ...ZIFFERN, width: nrB - 2 * MM, align: "right", lineBreak: false });
+          doc.font(FETT).fontSize(gr).fillColor(TINTE).text(formatKatalognummer(e), x, y, { ...ZIFFERN, width: nrB - 2 * MM, align: "right", ...OHNE_SEITENWECHSEL });
           x += nrB;
           doc.font(NORMAL).fontSize(gr).fillColor(TINTE).text(e.bezeichnung, x, y, { width: tierB });
           x += tierB + 2 * MM;
-          doc.fillColor(GRAU).text(`${e.geschlecht} ${e.alter}`, x, y, { width: klasseB, lineBreak: false });
+          doc.fillColor(GRAU).text(`${e.geschlecht} ${e.alter}`, x, y, { width: klasseB, ...OHNE_SEITENWECHSEL });
           x += klasseB;
-          doc.font(FETT).fillColor(farbe).text(note(e), x, y, { width: noteB, lineBreak: false });
+          doc.font(FETT).fillColor(farbe).text(note(e), x, y, { width: noteB, ...OHNE_SEITENWECHSEL });
           x += noteB + 1 * MM;
           doc.font(NORMAL).fillColor(TINTE).text(aus, x, y, { width: ausB });
           doc.y = y + h + 2.6 * k;

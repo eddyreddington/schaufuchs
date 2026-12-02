@@ -4,7 +4,7 @@
  */
 import { formatKatalognummer } from "@schau/domain";
 import { type Eintrag } from "../services/eintraege";
-import { GRAU, HAARLINIE, MM, textUmbrochen, TINTE } from "./basis";
+import { GRAU, HAARLINIE, MM, OHNE_SEITENWECHSEL, textUmbrochen, TINTE } from "./basis";
 import { FETT, KURSIV, NORMAL } from "./katalog-schrift";
 import type { KatalogKontext } from "./katalog-kontext";
 import { anzahlText, bildnachweisTeile } from "./katalog-hilfen";
@@ -33,7 +33,7 @@ export function rassenverzeichnis(K: KatalogKontext, register: Register) {
       platz(11 * k + mehr(felder(0, false)));
       const y = doc.y;
       const f = felder(y, true);
-      doc.font(FETT).fontSize(G.liste).fillColor(TINTE).text(String(r.seite), L(), y, { width: B(), align: "right", lineBreak: false });
+      doc.font(FETT).fontSize(G.liste).fillColor(TINTE).text(String(r.seite), L(), y, { width: B(), align: "right", ...OHNE_SEITENWECHSEL });
       const w = doc.font(NORMAL).fontSize(G.liste).widthOfString(name);
       if (f[0]!.zeilen.length === 1 && w < B() * 0.48) {
         doc.save().lineWidth(0.4).strokeColor(HAARLINIE).dash(0.5, { space: 2.5 }).moveTo(L() + w + 3, y + 7.5 * k).lineTo(L() + B() * 0.5 - 3, y + 7.5 * k).stroke().undash().restore();

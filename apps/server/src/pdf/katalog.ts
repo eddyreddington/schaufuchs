@@ -5,7 +5,7 @@
  * Hilfen ohne PDF in katalog-hilfen.ts.
  */
 import { seitenbereiche } from "@schau/domain";
-import { GRAU, HAARLINIE, MM, textUmbrochen } from "./basis";
+import { GRAU, HAARLINIE, MM, OHNE_SEITENWECHSEL, textUmbrochen } from "./basis";
 import { FETT, NORMAL } from "./katalog-schrift";
 import { anzeigenSeiten, kommendeSchauenSeite, notizSeiten } from "./katalog-anhang";
 import { katalogKontext, type KatalogOptionen, type Schau } from "./katalog-kontext";
@@ -61,7 +61,7 @@ export async function katalogPdf(
     const yF = doc.page.height - unterRand * 0.55;
     const nr = String(i + 1);
     if (gestaltung.fusszeile === "mittig") {
-      doc.font(FETT).fontSize(G.liste).fillColor(akzentText).text(nr, L(), yF, { width: B(), align: "center", lineBreak: false });
+      doc.font(FETT).fontSize(G.liste).fillColor(akzentText).text(nr, L(), yF, { width: B(), align: "center", ...OHNE_SEITENWECHSEL });
     } else if (gestaltung.fusszeile === "marke") {
       // Seitenzahl weiß (bzw. dunkel) in einem kleinen Feld der Vereinsfarbe am äußeren Rand.
       const mb = 7 * MM * k;
@@ -69,11 +69,11 @@ export async function katalogPdf(
       const mx = gerade ? L() : L() + B() - mb;
       const my = yF - 1.6 * MM * k;
       doc.rect(mx, my, mb, mh).fill(flaeche);
-      doc.font(FETT).fontSize(G.liste).fillColor(aufFlaeche).text(nr, mx, my + (mh - G.liste) / 2 + 0.5, { width: mb, align: "center", lineBreak: false });
+      doc.font(FETT).fontSize(G.liste).fillColor(aufFlaeche).text(nr, mx, my + (mh - G.liste) / 2 + 0.5, { width: mb, align: "center", ...OHNE_SEITENWECHSEL });
       textUmbrochen(doc, s.name, L() + (gerade ? mb + 3 * MM : 0), yF + 0.5, { breite: B() - mb - 3 * MM, groesse: G.klein, min: G.fein, schrift: NORMAL, farbe: GRAU, align: gerade ? "right" : "left" });
     } else {
       doc.save().lineWidth(0.4).strokeColor(HAARLINIE).moveTo(L(), yF - 4).lineTo(L() + B(), yF - 4).stroke().restore();
-      doc.font(FETT).fontSize(G.liste).fillColor(akzentText).text(nr, L(), yF, { width: B(), align: gerade ? "left" : "right", lineBreak: false });
+      doc.font(FETT).fontSize(G.liste).fillColor(akzentText).text(nr, L(), yF, { width: B(), align: gerade ? "left" : "right", ...OHNE_SEITENWECHSEL });
       // Name der Schau neben der Seitenzahl, lang: kleiner und umbrochen, nie über der Zahl.
       const frei = 12 * MM * k;
       textUmbrochen(doc, s.name, L() + (gerade ? frei : 0), yF + 0.5, { breite: B() - frei, groesse: G.klein, min: G.fein, schrift: NORMAL, farbe: GRAU, align: gerade ? "right" : "left" });

@@ -5,13 +5,13 @@
  */
 import { describe, expect, test } from "bun:test";
 import { sortierungNormal } from "@schau/domain";
-import { adminKontext, m } from "./kontext";
+import { adminKontext, m, pdfText } from "./kontext";
 
 describe("Reihenfolge der Katalognummern", () => {
   const al = () => m.appRouter.createCaller(adminKontext);
   const helfer = () => m.appRouter.createCaller({ ...adminKontext, benutzer: { ...adminKontext.benutzer!, rolle: "mitarbeiter" } });
 
-  test("Vorgabe wie bisher, gewählte Folge beim nächsten Vergeben, gesperrt nach dem Festschreiben, Protokoll", async () => {
+  test("Vorgabe nach Geschlecht und Alter, gewählte Folge beim nächsten Vergeben, gesperrt nach dem Festschreiben, Protokoll", async () => {
     const { id } = await al().schau.anlegen({ name: "Sortierung wählbar", ort: "Halle" });
     const s = await al().schau.get({ id });
     expect(s.katalogSortierung).toBeNull();
@@ -45,8 +45,9 @@ describe("Reihenfolge der Katalognummern", () => {
         .sort((a, b) => a.katalogNr! - b.katalogNr! || a.suffix.localeCompare(b.suffix))
         .map((e) => `${e.katalogNr}${e.suffix} ${e.ausstellerName.split(",")[0]} ${e.geschlecht} ${e.alter}`);
     await al().katalog.nummernVergeben({ schauId: id });
-    // Vorgabe: je Aussteller 1,0 jung, 1,0 alt, 0,1 jung, 0,1 alt.
-    expect(await folge()).toEqual(["1 Abel 1,0 alt", "2 Abel 0,1 jung", "3 Zander 1,0 jung", "4 Zander 0,1 alt"]);
+    // Vorgabe: 1,0 jung, 1,0 alt, 0,1 jung, 0,1 alt, darin nach Aussteller.
+    const vorgabe = ["1 Zander 1,0 jung", "2 Abel 1,0 alt", "3 Abel 0,1 jung", "4 Zander 0,1 alt"];
+    expect(await folge()).toEqual(vorgabe);
 
     // Nur die Ausstellungsleitung; doppelte Kriterien abgelehnt.
     await expect(helfer().schau.katalogSortierungSetzen({ id, sortierung: null })).rejects.toThrow();
@@ -67,7 +68,7 @@ describe("Reihenfolge der Katalognummern", () => {
     expect(await al().schau.katalogSortierungSetzen({ id, sortierung: gewaehlt })).toEqual({ ok: true, geaendert: true });
     expect((await al().schau.get({ id })).katalogSortierung).toEqual(sortierung);
     // Nummern ändern sich erst beim nächsten Vergeben.
-    expect(await folge()).toEqual(["1 Abel 1,0 alt", "2 Abel 0,1 jung", "3 Zander 1,0 jung", "4 Zander 0,1 alt"]);
+    expect(await folge()).toEqual(vorgabe);
     await al().katalog.nummernVergeben({ schauId: id });
     // Alt vor jung, darin 1,0 vor 0,1; bei Gleichstand nach Meldeeingang (Zander zuerst gemeldet).
     expect(await folge()).toEqual(["1 Abel 1,0 alt", "2 Zander 0,1 alt", "3 Zander 1,0 jung", "4 Abel 0,1 jung"]);
@@ -102,5 +103,33 @@ describe("Reihenfolge der Katalognummern", () => {
     await al().schau.katalogSortierungSetzen({ id, sortierung });
     const kopie = await al().schau.anlegen({ name: "Sortierung Folgejahr", ort: "Halle", vorlageId: id });
     expect((await al().schau.get({ id: kopie.id })).katalogSortierung).toEqual(sortierung);
+  });
+
+  test("Katalog gegliedert wie gedruckt üblich: Farbenschlag als Überschrift, darunter je Klasse ihre Tiere", async () => {
+    const { id } = await al().schau.anlegen({ name: "Gliederung", ort: "Halle" });
+    const s = await al().schau.get({ id });
+    const treffer = await al().stammdaten.suche({ versionId: s.stammdatenVersionId!, q: "Wyandotten" });
+    const [a, b] = treffer.filter((t) => t.rasse === treffer[0]!.rasse);
+    const melden = async (nachname: string, tiere: [number, string, "jung" | "alt"][]) => {
+      const r = await al().meldung.speichern({
+        schauId: id,
+        aussteller: { vorname: "Glied", nachname, strasse: "", plz: "", ort: "", telefon: "", email: "", verein: "", kreisverband: "", registriernummer: "", geburtsdatum: null, istPreisrichter: false, iban: "", kontoinhaber: "" },
+        eingang: "papier", istJugend: false, bemerkung: "", zustimmung: true,
+        positionen: tiere.map(([farbenschlagId, geschlecht, alter]) => ({ farbenschlagId, freitext: "", art: "einzeltier" as const, geschlecht, alter, istAoc: false, istNeuzuechtung: false, eigeneZucht: true, verkaufspreisCent: null })),
+      });
+      await al().meldung.statusSetzen({ id: r.meldungId, status: "bestaetigt" });
+    };
+    await melden("Zander", [[a!.id, "0,1", "alt"], [a!.id, "1,0", "jung"]]);
+    await melden("Abel", [[a!.id, "1,0", "alt"], [a!.id, "0,1", "jung"], [b!.id, "0,1", "jung"], [b!.id, "1,0", "jung"]]);
+    await al().katalog.nummernVergeben({ schauId: id });
+    const { katalogPdf } = await import("../pdf/katalog");
+    const zeilen = pdfText(await katalogPdf(await al().schau.get({ id })))
+      .split("\n")
+      .map((z) => z.trim());
+    // Jeder Farbenschlag einmal als eigene Zeile, nicht in jeder Klassenzeile wiederholt.
+    expect(zeilen.filter((z) => z === a!.farbenschlag)).toHaveLength(1);
+    expect(zeilen.filter((z) => z === b!.farbenschlag)).toHaveLength(1);
+    const klassen = zeilen.filter((z) => /^[01],[01] (jung|alt)$/.test(z) || z === a!.farbenschlag || z === b!.farbenschlag);
+    expect(klassen).toEqual([a!.farbenschlag, "1,0 jung", "1,0 alt", "0,1 jung", "0,1 alt", b!.farbenschlag, "1,0 jung", "0,1 jung"]);
   });
 });

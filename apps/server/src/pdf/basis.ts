@@ -388,27 +388,51 @@ export function zeilenUmbrechen(doc: Doc, text: string, breite: number): string[
   const w = (t: string) => doc.widthOfString(t);
   const zeilen: string[] = [];
   let zeile = "";
-  // Geschützte Leerzeichen (U+00A0) trennen nicht: So bleibt „·“ in Versalzeilen am Wort davor.
+  /** Ein Stück, das allein nicht in eine Zeile passt: mitten im Wort mit Trennstrich (letzter Ausweg). */
+  const zerlegen = (teil: string) => {
+    let rest = teil;
+    while (rest.length > 1 && w(rest) > breite) {
+      let n = rest.length - 1;
+      while (n > 1 && w(`${rest.slice(0, n)}-`) > breite) n--;
+      zeilen.push(`${rest.slice(0, n)}-`);
+      rest = rest.slice(n);
+    }
+    return rest;
+  };
+  // Umbrochen wird an Leerzeichen; geschützte Leerzeichen (U+00A0) trennen nicht – so bleibt „·“ in Versalzeilen am
+  // Wort davor. Ein Wort mit Bindestrich bleibt ganz („braun-gebändert“), solange es allein in eine Zeile passt; sonst
+  // bricht es nach dem Bindestrich („silber-schwarz-“ | „doppeltgesäumt“), erst dann mitten im Wort.
   for (const wort of text.split(/[^\S\u00a0]+/).filter(Boolean)) {
-    // Nach jedem Bindestrich darf umbrochen werden („Zwerg-“ | „Barthühner“).
-    (wort.match(/[^-–]+[-–]*|[-–]+/g) ?? [wort]).forEach((teil, i) => {
-      const fuge = i === 0 && zeile ? " " : "";
-      if (w(zeile + fuge + teil) <= breite) return void (zeile += fuge + teil);
+    const fuge = zeile ? " " : "";
+    if (w(zeile + fuge + wort) <= breite) {
+      zeile += fuge + wort;
+      continue;
+    }
+    if (w(wort) <= breite) {
       if (zeile) zeilen.push(zeile);
-      let rest = teil;
-      // Teil allein zu breit: mitten im Wort mit Trennstrich.
-      while (rest.length > 1 && w(rest) > breite) {
-        let n = rest.length - 1;
-        while (n > 1 && w(`${rest.slice(0, n)}-`) > breite) n--;
-        zeilen.push(`${rest.slice(0, n)}-`);
-        rest = rest.slice(n);
+      zeile = wort;
+      continue;
+    }
+    for (const [i, teil] of (wort.match(/[^-–]+[-–]*|[-–]+/g) ?? [wort]).entries()) {
+      const f = i === 0 && zeile ? " " : "";
+      if (w(zeile + f + teil) <= breite) {
+        zeile += f + teil;
+        continue;
       }
-      zeile = rest;
-    });
+      if (zeile) zeilen.push(zeile);
+      zeile = zerlegen(teil);
+    }
   }
   if (zeile || !zeilen.length) zeilen.push(zeile);
   return zeilen;
 }
+
+/**
+ * Für `doc.text` mit `width` an fester Stelle: Ohne `height` beginnt pdfkit knapp über dem unteren Rand von sich aus eine
+ * neue Seite (die Nummer stand dann auf der einen, der Aussteller auf der nächsten Seite). Über Seitenwechsel entscheidet,
+ * wer den Text setzt.
+ */
+export const OHNE_SEITENWECHSEL = { lineBreak: false, height: 1e6 } as const;
 
 /**
  * Text in einem Feld fester Breite, der nie gekürzt wird: erst bis `min` verkleinern, passt er dann nicht in eine
@@ -431,7 +455,7 @@ export function textUmbrochen(
   const zeilenhoehe = doc.currentLineHeight(true) + (feld.abstand ?? 0);
   if (feld.zeichnen !== false) {
     if (feld.farbe) doc.fillColor(feld.farbe);
-    zeilen.forEach((z, i) => doc.text(z, x, y + i * zeilenhoehe, { width: feld.breite, align: feld.align ?? "left", lineBreak: false }));
+    zeilen.forEach((z, i) => doc.text(z, x, y + i * zeilenhoehe, { width: feld.breite, align: feld.align ?? "left", ...OHNE_SEITENWECHSEL }));
   }
   return { groesse: gr, zeilen, hoehe: zeilen.length * zeilenhoehe, zeilenhoehe };
 }

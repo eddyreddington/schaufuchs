@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { KaefigTyp } from "./kaefige";
 import {
   nachmeldungsNummern,
+  SORTIER_KRITERIEN,
   SORTIERUNG_STANDARD,
   sortierungNormal,
   sortierungText,
@@ -113,8 +114,42 @@ function folge(tiere: FolgeEintrag[], opts: Partial<FolgeOptionen> = {}): number
 const mit = (aenderung: (s: KatalogSortierung) => KatalogSortierung) => aenderung(SORTIERUNG_STANDARD.map((x) => ({ ...x })));
 const nachVorn = (s: KatalogSortierung, k: string) => [s.find((x) => x.kriterium === k)!, ...s.filter((x) => x.kriterium !== k)];
 
+/** Bis 1.24 die Vorgabe: je Aussteller seine Tiere zusammen, darin 1,0 jung bis 0,1 alt. Bleibt als eigene Wahl. */
+const JE_AUSSTELLER: KatalogSortierung = ["sparte", "rasse", "farbenschlag", "meldeart", "verein", "aussteller", "ausstellernummer", "geschlecht", "alter"].map((k) => ({
+  kriterium: k as KatalogSortierung[number]["kriterium"],
+  ...(k === "verein" || k === "ausstellernummer" ? { aus: true } : {}),
+}));
+
 describe("Katalogsortierung: Vorgabe", () => {
-  test("ergibt exakt die bisherige Ausstellungsfolge (alle Gliederungen, 40 Zufallsschauen)", () => {
+  test("Vorgabe wie im gedruckten Katalog üblich: im Farbenschlag 1,0 jung, 1,0 alt, 0,1 jung, 0,1 alt, darin die Aussteller", () => {
+    const tiere = [
+      t(1, { ausstellerName: "Abel", ausstellerId: 1, geschlecht: "0,1", alter: "jung" }),
+      t(2, { ausstellerName: "Zander", ausstellerId: 2, geschlecht: "1,0", alter: "alt" }),
+      t(3, { ausstellerName: "Abel", ausstellerId: 1, geschlecht: "1,0", alter: "jung" }),
+      t(4, { ausstellerName: "Zander", ausstellerId: 2, geschlecht: "1,0", alter: "jung" }),
+      t(5, { ausstellerName: "Abel", ausstellerId: 1, geschlecht: "1,0", alter: "alt" }),
+    ];
+    expect(folge(tiere, {})).toEqual([3, 4, 5, 2, 1]);
+    expect(folge(tiere, { sortierung: null })).toEqual([3, 4, 5, 2, 1]);
+    // Die bisherige Vorgabe bleibt als eigene Wahl: je Aussteller zusammen.
+    expect(folge(tiere, { sortierung: JE_AUSSTELLER })).toEqual([3, 5, 1, 4, 2]);
+  });
+
+  test("Gleiche Bezeichnung bleibt zusammen: AOC und andere Schreibweise sind eigene Gruppen, nicht abwechselnd", () => {
+    // Im Katalog steht je Bezeichnung (Farbenschlag mit Zusatz) eine Überschrift – die Folge muss sie zusammenhalten.
+    const frei = (id: number, bezeichnung: string, freitext: string, geschlecht: string) => t(id, { farbFolge: null, freitext, bezeichnung, geschlecht });
+    const tiere = [frei(1, "lavendel (AOC)", "lavendel", "1,0"), frei(2, "Lavendel", "Lavendel", "1,0"), frei(3, "lavendel (AOC)", "lavendel", "0,1"), frei(4, "Lavendel", "Lavendel", "0,1")];
+    const f = folge(tiere, {});
+    const b = f.map((id) => tiere[id - 1]!.bezeichnung);
+    expect([b[0] === b[1], b[2] === b[3], b[1] === b[2]]).toEqual([true, true, false]);
+    expect(f.map((id) => tiere[id - 1]!.geschlecht)).toEqual(["1,0", "0,1", "1,0", "0,1"]);
+  });
+
+  test("Die Vorgabe nennt jedes Kriterium genau einmal", () => {
+    expect(SORTIERUNG_STANDARD.map((x) => x.kriterium).sort()).toEqual([...SORTIER_KRITERIEN].sort());
+  });
+
+  test("eigene Wahl „je Aussteller“ ergibt exakt die Ausstellungsfolge bis 1.24 (alle Gliederungen, 40 Zufallsschauen)", () => {
     const varianten: FolgeOptionen[] = [];
     for (const jugendSeparat of [false, true])
       for (const staemmeVorn of [false, true])
@@ -123,9 +158,7 @@ describe("Katalogsortierung: Vorgabe", () => {
       const tiere = zufallsTiere(60, schau);
       for (const v of varianten) {
         const erwartet = [...tiere].sort((a, b) => bisher(a, b, v)).map((x) => x.id);
-        expect([...tiere].sort((a, b) => vergleicheFolge(a, b, v)).map((x) => x.id)).toEqual(erwartet);
-        expect([...tiere].sort((a, b) => vergleicheFolge(a, b, { ...v, sortierung: null })).map((x) => x.id)).toEqual(erwartet);
-        expect([...tiere].sort((a, b) => vergleicheFolge(a, b, { ...v, sortierung: SORTIERUNG_STANDARD })).map((x) => x.id)).toEqual(erwartet);
+        expect([...tiere].sort((a, b) => vergleicheFolge(a, b, { ...v, sortierung: JE_AUSSTELLER })).map((x) => x.id)).toEqual(erwartet);
       }
     }
   }, 30_000); // 40 Zufallsschauen: auf dem CI-Runner (begrenzte CPU) über 5 s
@@ -134,21 +167,21 @@ describe("Katalogsortierung: Vorgabe", () => {
     expect(sortierungNormal(null)).toEqual(SORTIERUNG_STANDARD);
     expect(sortierungNormal([])).toEqual(SORTIERUNG_STANDARD);
     const n = sortierungNormal([{ kriterium: "alter", umgekehrt: true }, { kriterium: "alter" }, { kriterium: "quatsch" as never }, { kriterium: "aussteller", aus: true }]);
-    expect(n.map((x) => x.kriterium)).toEqual(["sparte", "rasse", "farbenschlag", "alter", "aussteller", "meldeart", "verein", "ausstellernummer", "geschlecht"]);
+    expect(n.map((x) => x.kriterium)).toEqual(["sparte", "rasse", "farbenschlag", "alter", "aussteller", "meldeart", "geschlecht", "verein", "ausstellernummer"]);
     expect(n[3]).toEqual({ kriterium: "alter", umgekehrt: true });
     expect(n[4]).toEqual({ kriterium: "aussteller", aus: true });
   });
 
   test("Normalisieren: Sparte, Rasse und Farbenschlag bleiben an, vorn und in dieser Reihenfolge", () => {
     const n = sortierungNormal([{ kriterium: "farbenschlag", aus: true }, { kriterium: "geschlecht" }, { kriterium: "rasse" }, { kriterium: "sparte", umgekehrt: true }]);
-    expect(n.map((x) => x.kriterium)).toEqual(["sparte", "rasse", "farbenschlag", "geschlecht", "meldeart", "verein", "aussteller", "ausstellernummer", "alter"]);
+    expect(n.map((x) => x.kriterium)).toEqual(["sparte", "rasse", "farbenschlag", "geschlecht", "meldeart", "alter", "verein", "aussteller", "ausstellernummer"]);
     expect(n.filter((x) => ["sparte", "rasse", "farbenschlag"].includes(x.kriterium)).every((x) => !x.aus && !x.umgekehrt)).toBe(true);
     // Aussteller hat keine Richtung.
     expect(sortierungNormal([{ kriterium: "aussteller", umgekehrt: true }])[3]).toEqual({ kriterium: "aussteller" });
   });
 
   test("Text für die Seite Katalognummern", () => {
-    expect(sortierungText(null)).toBe("Sparte, Rasse, Farbenschlag, Meldeart (Einzeltier, Stamm, Voliere), Aussteller, Geschlecht (1,0 vor 0,1), Alter (jung vor alt)");
+    expect(sortierungText(null)).toBe("Sparte, Rasse, Farbenschlag, Meldeart (Einzeltier, Stamm, Voliere), Geschlecht (1,0 vor 0,1), Alter (jung vor alt), Aussteller");
     expect(sortierungText(mit((s) => nachVorn(s, "alter").map((x) => (x.kriterium === "alter" ? { ...x, umgekehrt: true } : x.kriterium === "aussteller" ? { ...x, aus: true } : x))))).toBe(
       "Sparte, Rasse, Farbenschlag, Alter (alt vor jung), Meldeart (Einzeltier, Stamm, Voliere), Geschlecht (1,0 vor 0,1)",
     );
@@ -200,8 +233,10 @@ describe("Katalogsortierung: Kriterien", () => {
       t(3, { ausstellerName: "Abel", ausstellerId: 1, meldungId: 2, position: 0, geschlecht: "1,0" }),
       t(4, { ausstellerName: "Abel", ausstellerId: 1, meldungId: 2, position: 1, geschlecht: "0,1" }),
     ];
-    // Vorgabe: je Aussteller zusammen (Abel vor Zander).
-    expect(folge(tiere)).toEqual([3, 4, 2, 1]);
+    // Vorgabe: erst alle 1,0, dann alle 0,1, darin nach Aussteller (Abel vor Zander).
+    expect(folge(tiere)).toEqual([3, 2, 4, 1]);
+    // Eigene Wahl „je Aussteller“ (bis 1.24 die Vorgabe): Abels Tiere zusammen, dann Zanders.
+    expect(folge(tiere, { sortierung: JE_AUSSTELLER })).toEqual([3, 4, 2, 1]);
     // Ohne Aussteller: 1,0 vor 0,1, innerhalb nach Meldung (Zanders Meldung kam zuerst).
     expect(folge(tiere, { sortierung: mit((s) => s.map((x) => (x.kriterium === "aussteller" ? { ...x, aus: true } : x))) })).toEqual([2, 3, 1, 4]);
   });
@@ -246,7 +281,8 @@ describe("Katalogsortierung: Verein und Ausstellernummer", () => {
     const alt = [{ kriterium: "sparte" }, { kriterium: "rasse" }, { kriterium: "farbenschlag" }, { kriterium: "meldeart" }, { kriterium: "aussteller" }, { kriterium: "geschlecht" }, { kriterium: "alter" }] as KatalogSortierung;
     const n = sortierungNormal(alt);
     expect(n.slice(-2)).toEqual([{ kriterium: "verein", aus: true }, { kriterium: "ausstellernummer", aus: true }]);
-    expect(sortierungText(alt)).toBe(sortierungText(null));
+    // Eine gespeicherte Liste behält ihre Folge („je Aussteller“, bis 1.24 die Vorgabe).
+    expect(sortierungText(alt)).toBe("Sparte, Rasse, Farbenschlag, Meldeart (Einzeltier, Stamm, Voliere), Aussteller, Geschlecht (1,0 vor 0,1), Alter (jung vor alt)");
   });
 
   test("Verein an: im Farbenschlag die Tiere eines Vereins zusammen (Schreibweise egal), ohne Verein dahinter", () => {

@@ -125,13 +125,13 @@ describe("Katalognummern", () => {
     expect(order).toEqual([5, 4, 2, 3, 1]);
   });
 
-  test("Tiere eines Züchters stehen im Farbenschlag zusammen (je Züchter erst 1,0, dann 0,1)", () => {
+  test("Im Farbenschlag erst alle 1,0, dann alle 0,1, darin nach Züchter", () => {
     const z = (id: number, name: string, meldungId: number, geschlecht: string, farbFolge = 1) => e(id, { ausstellerName: name, meldungId, geschlecht, farbFolge });
     const eintraege = [z(1, "Becker", 2, "0,1"), z(2, "Adam", 1, "0,1"), z(3, "Becker", 2, "1,0"), z(4, "Adam", 1, "1,0"), z(5, "Adam", 1, "1,0", 2), z(6, "Becker", 2, "0,1", 0)];
     const nr = vergebeKatalognummern(eintraege, { start: 1, jugendSeparat: false });
     const order = [...nr.entries()].sort((a, b) => a[1].nr - b[1].nr).map(([id]) => id);
-    // Farbenschlag 0: Becker; Farbenschlag 1: Adam 1,0 und 0,1, dann Becker 1,0 und 0,1; Farbenschlag 2: Adam.
-    expect(order).toEqual([6, 4, 2, 3, 1, 5]);
+    // Farbenschlag 0: Becker; Farbenschlag 1: 1,0 Adam, Becker, dann 0,1 Adam, Becker; Farbenschlag 2: Adam.
+    expect(order).toEqual([6, 4, 3, 2, 1, 5]);
   });
 
   test("Jugendblock hinter den Senioren", () => {

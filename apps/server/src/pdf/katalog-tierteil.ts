@@ -2,17 +2,15 @@
  * Katalog-PDF, Tierteil: zwei oder drei Spalten bzw. Tabelle, Spartenköpfe mit Stich, Rassenköpfe mit Rassebild,
  * Preisrichter-, Klassen- und Tierzeilen; Teilschauen und Jugend nacheinander. Liefert das Register der Rassen.
  */
-import { formatEuro, formatKatalognummer, gruppenAbteilung, istJugendBlock, JUGEND_KUERZEL, jugendKennzeichen, katalogGroessen, MELDEART_LABEL } from "@schau/domain";
+import { formatEuro, formatKatalognummer, gruppenAbteilung, istJugendBlock, katalogGroessen, MELDEART_LABEL } from "@schau/domain";
 import { oeffneBild } from "../services/rassebild";
-import { ausstellerAnzeige, type Eintrag } from "../services/eintraege";
-import { GRAU, HAARLINIE, MM, textUmbrochen, TINTE, zeilenUmbrechen } from "./basis";
+import type { Eintrag } from "../services/eintraege";
+import { ausstellerFeldSetzen } from "./katalog-aussteller";
+import { GRAU, HAARLINIE, MM, OHNE_SEITENWECHSEL, textUmbrochen, TINTE } from "./basis";
 import { FETT, KURSIV, NORMAL, ZIFFERN } from "./katalog-schrift";
 import { stichFuer } from "./illustrationen";
 import type { Seite, KatalogKontext } from "./katalog-kontext";
 import { anzahlText } from "./katalog-hilfen";
-
-/** Kurzform von „nicht veröffentlicht“, wenn die lange in der Spalte nicht Platz hat. */
-const NICHT_VEROEFFENTLICHT_KURZ = "nicht veröff.";
 
 // Bereiche mit Unternummer („24a“): Nachmeldungen sortieren hinter ihrer Hauptnummer ein.
 type Nr = { katalogNr: number | null; suffix: string };
@@ -67,7 +65,8 @@ export function tierteilSetzen(K: KatalogKontext) {
   const ZEILE = (tabelle ? 13 : 10.4) * kt; // Tabelle: Luft für die Trennlinie unter jeder Zeile
   /** Luft über einem Rassenkopf bzw. einer neuen Klasse, wenn darüber Tierzeilen stehen (Gruppen sichtbar trennen). */
   const ABSTAND_RASSE = 9 * kt;
-  const ABSTAND_KLASSE = 4 * kt;
+  const ABSTAND_FARBE = 7 * kt;
+  const ABSTAND_KLASSE = 3 * kt;
   const spaltenKopf = () => {
     const c = col();
     const y = doc.y;
@@ -79,7 +78,7 @@ export function tierteilSetzen(K: KatalogKontext) {
       doc.font(FETT).fontSize(gr).fillColor(GRAU);
       const sperrung = doc.widthOfString(text, { characterSpacing: 0.6 * kt }) <= platz ? 0.6 * kt : 0;
       while (gr > 5 && doc.widthOfString(text, { characterSpacing: sperrung }) > platz) doc.fontSize((gr -= 0.25));
-      doc.text(text, x, y, { lineBreak: false, characterSpacing: sperrung, width, align });
+      doc.text(text, x, y, { ...OHNE_SEITENWECHSEL, characterSpacing: sperrung, width, align });
     };
     kopf("NR.", spX(), c.nr, "right");
     if (tabelle) {
@@ -176,6 +175,7 @@ export function tierteilSetzen(K: KatalogKontext) {
   function tierteil(liste: Eintrag[], zusatz: string) {
     let sparte: string | null = null;
     let rasse: string | null = null;
+    let farbenschlag: string | null = null;
     let klasse: string | null = null;
     let richterId: number | null | undefined;
     let kopfBasis = "";
@@ -206,6 +206,7 @@ export function tierteilSetzen(K: KatalogKontext) {
           r.anzahl++;
         } else register.set(key, { rasse: ra, sparte: e.sparte ?? "Sonstige", abteilung: sp, seite: seitenNr(), von: { katalogNr: e.katalogNr, suffix: e.suffix }, bis: { katalogNr: e.katalogNr, suffix: e.suffix }, anzahl: 1, zusatz });
         rasse = ra;
+        farbenschlag = null;
         klasse = null;
         richterId = undefined;
       } else {
@@ -214,13 +215,13 @@ export function tierteilSetzen(K: KatalogKontext) {
         if (nrVergleich(e, r.von) < 0) r.von = { katalogNr: e.katalogNr, suffix: e.suffix };
         r.anzahl++;
       }
-      // Bewertete Tiere: wer tatsächlich bewertet hat (auch nach einer Umverteilung), sonst die Einteilung.
-      const pr = e.bewertetVon ?? zu.get(e.id) ?? null;
+      const pr = preisrichterVon(e);
       if (pr !== richterId) {
         const richter = pr != null ? (richterName.get(pr) ?? "") : null;
-        raum(10 * kt + (richter != null ? richterZeile(richter, false) : 0) + 16 * kt + klassenKopf(e, false) + zeilenHoehe(e));
+        raum((richter != null ? richterZeile(richter, false) : 0) + farbKopf(e, false) + klassenZeile(e, false) + zeilenHoehe(e));
         if (richter != null) richterZeile(richter);
         richterId = pr;
+        farbenschlag = null;
         klasse = null;
       }
       // Das Rassebild steht unter Überschrift und Preisrichter (Platz ist beim Rassenkopf schon reserviert).
@@ -228,22 +229,39 @@ export function tierteilSetzen(K: KatalogKontext) {
         rassebildZeichnen(bildFolgt);
         bildFolgt = null;
       }
-      const kl = `${e.bezeichnung}|${e.art}|${e.geschlecht}|${e.alter}`;
+      // Gliederung wie im gedruckten Katalog: Farbenschlag als Überschrift, darunter „1,0 jung“, „0,1 alt“ … und die Tiere.
+      // Keine Überschrift steht allein unten in der Spalte; nach einem Spalten- oder Seitenwechsel stehen beide noch einmal.
+      if (e.bezeichnung !== farbenschlag) {
+        raum(farbKopf(e, false) + klassenZeile(e, false) + zeilenHoehe(e));
+        farbKopf(e);
+        farbenschlag = e.bezeichnung;
+        klasse = null;
+      }
+      const kl = `${e.art}|${e.geschlecht}|${e.alter}`;
       if (kl !== klasse) {
-        raum(ABSTAND_KLASSE + 12 * kt + klassenKopf(e, false) + zeilenHoehe(e));
-        klassenKopf(e);
+        if (raum(klassenZeile(e, false) + zeilenHoehe(e))) farbKopf(e);
+        klassenZeile(e);
         klasse = kl;
       }
-      // Nach einem Spalten- oder Seitenwechsel steht die Klasse noch einmal über den Tieren.
-      if (raum(zeilenHoehe(e))) klassenKopf(e);
+      if (raum(zeilenHoehe(e))) {
+        farbKopf(e);
+        klassenZeile(e);
+      }
       tierZeile(e);
     }
   }
 
-  /** Höhe, die ein Rassenkopf mindestens braucht: Überschrift, Preisrichter, Bild, Klasse und zwei Tiere (wie `e`). */
+  /** Bewertete Tiere: wer tatsächlich bewertet hat (auch nach einer Umverteilung), sonst die Einteilung. */
+  function preisrichterVon(e: Eintrag) {
+    return e.bewertetVon ?? zu.get(e.id) ?? null;
+  }
+
+  /** Höhe, die ein Rassenkopf mindestens braucht: Überschrift, Preisrichter, Bild, Farbenschlag, Klasse und zwei Tiere (wie `e`). */
   function rasseBlock(ra: string, e: Eintrag) {
     const bm = bildMass(ra);
-    return ABSTAND_RASSE + 17 * kt + rasseName(ra, 0, false).mehr + 10 * kt + 16 * kt + klassenKopf(e, false) + 2 * zeilenHoehe(e) + (bm ? bm.h + 6 * kt : 0);
+    const pr = preisrichterVon(e);
+    const richter = pr != null ? richterZeile(richterName.get(pr) ?? "", false) : 0;
+    return ABSTAND_RASSE + 17 * kt + rasseName(ra, 0, false).mehr + richter + farbKopf(e, false) + klassenZeile(e, false) + 2 * zeilenHoehe(e) + (bm ? bm.h + 6 * kt : 0);
   }
 
   function spartenKopf(sparte: string, zusatz: string, kopf: string, tiere: Eintrag[], ersterBlock: number) {
@@ -390,88 +408,67 @@ export function tierteilSetzen(K: KatalogKontext) {
     return e.art !== "einzeltier" && !gruppenAbteilung(e.art, s.staemmeVorn) ? `${MELDEART_LABEL[e.art]} ` : "";
   }
 
-  /**
-   * Eine Zeile je Klasse wie in den Verbandskatalogen: „1,0 jung · blau mit Binden“. Ein langer Farbenschlag bricht um.
-   * Gibt die Höhe über eine Zeile hinaus zurück; mit `zeichnen: false` nur gemessen.
-   */
-  function klassenKopf(e: Eintrag, zeichnen = true): number {
-    // In der Tabelle stehen Klasse und Farbenschlag in jeder Zeile – zwischen den Klassen nur etwas Luft.
-    if (tabelle) return 0;
-    const prefix = `${artText(e)}${e.geschlecht} ${e.alter}`;
-    const c = col();
-    const pw = Math.max(c.nr + 2 * MM, doc.font(FETT).fontSize(GT.klein).widthOfString(prefix) + 2 * MM);
-    const feld = (linie: number) =>
-      textUmbrochen(doc, farbText(e), spX() + pw, aufLinie(KURSIV, GT.text, linie), { breite: spB() - pw, groesse: GT.text, min: 7.5, schrift: KURSIV, farbe: TINTE, zeichnen });
-    if (!zeichnen) {
-      const t = feld(0);
-      return t.hoehe - t.zeilenhoehe;
-    }
-    if (zuletzt === "tier") doc.y += ABSTAND_KLASSE;
-    zuletzt = "kopf";
-    const linie = doc.y + 9 * kt; // gemeinsame Grundlinie von Klasse und Farbenschlag
-    // Klasse unter der Nummernspalte, Farbenschlag auf Höhe der Bewertung – alles fluchtet.
-    doc.fillColor(farbe).text(prefix, spX(), aufLinie(FETT, GT.klein, linie), { lineBreak: false });
-    const t = feld(linie);
-    doc.y = linie + 3.2 * kt + t.hoehe - t.zeilenhoehe;
-    return t.hoehe - t.zeilenhoehe;
+  /** Überschrift über den Tieren eines Farbenschlags; leer, wenn die Rasse keinen hat (oder bei freier Bezeichnung). */
+  function farbTitel(e: Eintrag) {
+    const t = farbText(e);
+    return t === "–" || t === (e.rasse ?? e.einordnungRasse ?? e.freitext) ? "" : t;
   }
 
-  /** „Preisrichter: Name“ – bricht bei langen Namen um. Gibt die Höhe über eine Zeile hinaus zurück. */
+  /**
+   * Farbenschlag als Zwischenüberschrift unter der Rasse (wie in den Verbandskatalogen). Ein langer Farbenschlag bricht
+   * in voller Größe um, statt kleiner zu werden. Gibt die Höhe samt Abstand zurück; mit `zeichnen: false` nur gemessen
+   * (dann immer mit dem Abstand nach Tierzeilen, damit die Reserve reicht).
+   */
+  function farbKopf(e: Eintrag, zeichnen = true): number {
+    // In der Tabelle stehen Klasse und Farbenschlag in jeder Zeile.
+    const titel = tabelle ? "" : farbTitel(e);
+    if (!titel) return 0;
+    const vor = !zeichnen || zuletzt === "tier" ? ABSTAND_FARBE : 1 * kt;
+    const y = doc.y + vor;
+    const t = textUmbrochen(doc, titel, spX(), y, { breite: spB(), groesse: GT.text, schrift: KURSIV, farbe: TINTE, zeichnen });
+    const h = vor + t.hoehe + 1.5 * kt;
+    if (zeichnen) {
+      doc.y = y + t.hoehe + 1.5 * kt;
+      zuletzt = "kopf";
+      doc.fillColor(TINTE);
+    }
+    return h;
+  }
+
+  /**
+   * Klasse über ihren Tieren: „1,0 jung“, „0,1 alt“, bei Stämmen und Volieren mit Meldeart – unter der Nummernspalte.
+   * Gibt die Höhe samt Abstand zurück; mit `zeichnen: false` nur gemessen.
+   */
+  function klassenZeile(e: Eintrag, zeichnen = true): number {
+    if (tabelle) return 0;
+    const vor = !zeichnen || zuletzt === "tier" ? ABSTAND_KLASSE : 0;
+    const h = vor + 11 * kt;
+    if (!zeichnen) return h;
+    const linie = doc.y + vor + 8 * kt;
+    doc.font(FETT).fontSize(GT.klein).fillColor(farbe).text(`${artText(e)}${e.geschlecht} ${e.alter}`, spX(), aufLinie(FETT, GT.klein, linie), { width: spB(), ...OHNE_SEITENWECHSEL });
+    doc.y = linie + 3 * kt;
+    zuletzt = "kopf";
+    doc.fillColor(TINTE);
+    return h;
+  }
+
+  /** „Preisrichter: Name“ – bricht bei langen Namen um. Gibt die ganze Höhe samt Abstand zurück (auch nur gemessen). */
   function richterZeile(name: string, zeichnen = true): number {
     const c = col();
     const y = doc.y - 1 * kt;
     const t = textUmbrochen(doc, `Preisrichter: ${name}`, spX() + c.nr + 2 * MM, y, { breite: spB() - c.nr - 2 * MM, groesse: GT.klein, schrift: KURSIV, farbe: GRAU, zeichnen });
-    if (!zeichnen) return t.hoehe - t.zeilenhoehe;
-    doc.y = y + t.hoehe + 8 * kt;
+    const h = t.hoehe + 7 * kt;
+    if (!zeichnen) return h;
+    doc.y = y + 1 * kt + h; // absolut: doc.text hat doc.y schon weitergesetzt
     zuletzt = "kopf";
     doc.fillColor(TINTE);
-    return t.hoehe - t.zeilenhoehe;
+    return h;
   }
 
-  /**
-   * Aussteller in seinem Feld; steht die Jugend in der Rasse eingereiht, folgt dem Namen das Kürzel „Jgd.“ in derselben
-   * Größe, auf derselben Grundlinie. Reicht der Platz nicht: erst die Schrift bis zur Mindestgröße, dann der Vorname als
-   * Initiale („Schmidt, W.“), mit Kürzel dann dieses kleiner und zuletzt nur der Nachname. Passt auch das nicht, bricht
-   * der ganze Name in der Mindestgröße um (das Kürzel hinter der letzten Zeile) – gekürzt wird nie (Entscheidung 032).
-   * Gibt die Höhe über eine Zeile hinaus zurück; mit `zeichnen: false` nur gemessen.
-   */
+
+  /** Aussteller in seinem Feld (katalog-aussteller.ts); gibt die Höhe über eine Zeile hinaus zurück. */
   function ausstellerFeld(e: Eintrag, x: number, y: number, breite: number, zeichnen = true): number {
-    if (!(breite > 1)) return 0;
-    const min = 6.8 * kt;
-    const w = (t: string, schrift: string, g: number) => doc.font(schrift).fontSize(g).widthOfString(t);
-    // Breite Schrift in schmaler Spalte (Atkinson, dreispaltig): „nicht veröff.“ statt umbrochen.
-    const voll = ausstellerAnzeige(e);
-    const anzeige = e.verdeckt && w(voll, NORMAL, min) > breite ? NICHT_VEROEFFENTLICHT_KURZ : voll;
-    const jgd = jugendKennzeichen(e, s);
-    const luft = 1 * MM;
-    const kuerzel = (kg: number) => (jgd ? luft + w(JUGEND_KUERZEL, KURSIV, kg) : 0);
-    const stufen = (von: number, bis: number) => [...Array.from({ length: Math.max(0, Math.ceil((von - bis) / 0.5)) }, (_, i) => von - i * 0.5), bis];
-    const initiale = e.verdeckt || !e.vorname ? null : `${e.nachname}, ${e.vorname.charAt(0)}.`;
-    const kMin = 5.5 * kt;
-    const wahl = [
-      ...stufen(GR, min).map((g) => ({ name: anzeige, g, kg: g })),
-      ...(initiale ? stufen(GR, min).map((g) => ({ name: initiale, g, kg: g })) : []),
-      ...(initiale && jgd ? stufen(min, kMin).map((kg) => ({ name: initiale, g: min, kg })) : []),
-      ...(initiale && jgd ? stufen(min, kMin).map((kg) => ({ name: e.nachname, g: min, kg })) : []),
-    ].find((v) => w(v.name, NORMAL, v.g) + kuerzel(v.kg) <= breite);
-    // Eine Zeile – oder der ganze Name umbrochen in der Mindestgröße.
-    const g = wahl?.g ?? min;
-    const kg = wahl?.kg ?? min;
-    doc.font(NORMAL).fontSize(g);
-    const zeilen = wahl ? [wahl.name] : zeilenUmbrechen(doc, anzeige, breite);
-    const lh = doc.currentLineHeight(true);
-    const letzte = w(zeilen.at(-1)!, NORMAL, g);
-    const kuerzelNeu = jgd && letzte + kuerzel(kg) > breite; // Kürzel in eigener Zeile
-    const mehr = (zeilen.length - 1 + (kuerzelNeu ? 1 : 0)) * lh;
-    if (!zeichnen) return mehr;
-    doc.font(NORMAL).fontSize(g).fillColor(TINTE);
-    zeilen.forEach((z, i) => doc.text(z, x, y + i * lh, { width: breite, lineBreak: false }));
-    if (jgd) {
-      const grundlinie = y + mehr - aufLinie(NORMAL, g, 0);
-      doc.font(KURSIV).fontSize(kg).fillColor(GRAU).text(JUGEND_KUERZEL, kuerzelNeu ? x : x + letzte + luft, aufLinie(KURSIV, kg, grundlinie), { width: w(JUGEND_KUERZEL, KURSIV, kg) + 1, lineBreak: false });
-    }
-    doc.fillColor(TINTE);
-    return mehr;
+    return ausstellerFeldSetzen({ doc, s, aufLinie, kt, groesse: GR }, e, x, y, breite, zeichnen);
   }
 
   /** Preiskürzel der Tierzeile („E SE“), bei vielen Preisen umbrochen. */
@@ -507,10 +504,10 @@ export function tierteilSetzen(K: KatalogKontext) {
     const nx = x + c.nr + 2 * MM;
     const mehr = Math.max(ausstellerFeld(e, nx + c.note + c.preis, y, c.aussteller - 1.5 * MM, false), mitErgebnis ? preisFeld(e, nx + c.note, y, c.preis - 1.5 * MM, false) : 0);
     if (!zeichnen) return mehr;
-    doc.font(FETT).fontSize(GR).fillColor(TINTE).text(formatKatalognummer(e), x, y, { ...ZIFFERN, width: c.nr, align: "right", lineBreak: false });
+    doc.font(FETT).fontSize(GR).fillColor(TINTE).text(formatKatalognummer(e), x, y, { ...ZIFFERN, width: c.nr, align: "right", ...OHNE_SEITENWECHSEL });
     if (mitErgebnis) {
       // v und hv fett, damit Spitzentiere auch im Schwarz-Weiß-Druck auffallen.
-      doc.font(e.punkte != null && e.punkte >= spitzePunkte ? FETT : NORMAL).fontSize(GR).fillColor(TINTE).text(note(e), nx, y, { width: c.note, lineBreak: false });
+      doc.font(e.punkte != null && e.punkte >= spitzePunkte ? FETT : NORMAL).fontSize(GR).fillColor(TINTE).text(note(e), nx, y, { width: c.note, ...OHNE_SEITENWECHSEL });
       preisFeld(e, nx + c.note, y, c.preis - 1.5 * MM);
     } else {
       // Vorkatalog: feine Schreiblinie für eigene Notizen statt „kt. E.“ in jeder Zeile.
@@ -528,7 +525,7 @@ export function tierteilSetzen(K: KatalogKontext) {
     if (!e.verkaufspreisCent || e.status === "fehlt" || e.gesperrt) return;
     const verkauft = mitErgebnis && e.verkauftAn;
     const euro = e.verkaufspreisCent % 100 === 0 ? String(e.verkaufspreisCent / 100) : formatEuro(e.verkaufspreisCent).replace(/\s?€/, "");
-    doc.font(verkauft ? KURSIV : NORMAL).fontSize(GR).fillColor(verkauft ? GRAU : TINTE).text(verkauft ? "verk." : euro, x, y, { width: breite, align: "right", lineBreak: false });
+    doc.font(verkauft ? KURSIV : NORMAL).fontSize(GR).fillColor(verkauft ? GRAU : TINTE).text(verkauft ? "verk." : euro, x, y, { width: breite, align: "right", ...OHNE_SEITENWECHSEL });
   }
 
   /** Eine Tabellenzeile: Nr. | Klasse | Farbenschlag | Aussteller | Bewertung | Preis | Vkpr. Lange Felder brechen um. */
@@ -553,10 +550,10 @@ export function tierteilSetzen(K: KatalogKontext) {
       );
     const mehr = setze(false);
     if (!zeichnen) return mehr;
-    doc.font(FETT).fontSize(GR).fillColor(TINTE).text(formatKatalognummer(e), x, y, { ...ZIFFERN, width: c.nr, align: "right", lineBreak: false });
+    doc.font(FETT).fontSize(GR).fillColor(TINTE).text(formatKatalognummer(e), x, y, { ...ZIFFERN, width: c.nr, align: "right", ...OHNE_SEITENWECHSEL });
     setze(true);
     if (mitErgebnis) {
-      doc.font(e.punkte != null && e.punkte >= spitzePunkte ? FETT : NORMAL).fontSize(GR).fillColor(TINTE).text(note(e), t.note, y, { width: c.note, lineBreak: false });
+      doc.font(e.punkte != null && e.punkte >= spitzePunkte ? FETT : NORMAL).fontSize(GR).fillColor(TINTE).text(note(e), t.note, y, { width: c.note, ...OHNE_SEITENWECHSEL });
     } else {
       doc.save().lineWidth(0.3).strokeColor(HAARLINIE).dash(0.8, { space: 1.6 });
       doc.moveTo(t.note, y + 8 * kt).lineTo(t.note + c.note - 2 * MM, y + 8 * kt).stroke();

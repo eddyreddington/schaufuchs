@@ -13,7 +13,7 @@ import { type Eintrag, ladeEintraege, skalaVon, verdeckeNamen } from "../service
 import { ladeVereinsangaben } from "../services/datenschutz";
 import { zuteilung } from "../services/pruefung";
 import { spenderFuerKatalog } from "../services/spenden";
-import { GRAU, HAARLINIE, kontrast, lesbareFarbe, MM, textOhnePlatzAuslassen, TINTE, zeilenUmbrechen } from "./basis";
+import { GRAU, HAARLINIE, kontrast, lesbareFarbe, MM, OHNE_SEITENWECHSEL, textOhnePlatzAuslassen, TINTE, zeilenUmbrechen } from "./basis";
 import { FETT, KURSIV, NORMAL, registriereKatalogSchrift } from "./katalog-schrift";
 import { type Stich, stichBild } from "./illustrationen";
 import { kurzauswahl } from "./katalog-hilfen";
@@ -173,7 +173,7 @@ export async function katalogKontext(s: Schau, opts: KatalogOptionen) {
   const kicker = (text: string, x: number, y: number, breite: number, align: "left" | "center" = "left", farbe = akzentText) => {
     const { zeilen, sperrung } = versalZeilen(text, breite);
     doc.font(FETT).fontSize(G.klein).fillColor(farbe);
-    zeilen.forEach((z, i) => doc.text(z, x, y + i * G.klein * 1.35, { width: breite, align, characterSpacing: sperrung, lineBreak: false }));
+    zeilen.forEach((z, i) => doc.text(z, x, y + i * G.klein * 1.35, { width: breite, align, characterSpacing: sperrung, ...OHNE_SEITENWECHSEL }));
     doc.y = y + zeilen.length * G.klein * 1.35;
   };
   /** Seitentitel je Stil: klassisch mit Farbstrich, mit Rahmen mittig über einer Zierlinie, modern mit Linie über die Breite. */

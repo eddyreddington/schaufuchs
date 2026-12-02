@@ -191,6 +191,7 @@ export function alsFolge(e: Eintrag, kaefigRegeln: KaefigRegel[] = []): FolgeEin
     rasseFolge: e.rasseFolge,
     farbFolge: e.farbFolge,
     freitext: e.freitext,
+    bezeichnung: e.bezeichnung,
     art: e.art,
     geschlecht: e.geschlecht,
     alter: e.alter,

@@ -263,8 +263,9 @@ describe("kompletter Schau-Ablauf", () => {
     await admin.meldung.statusSetzen({ id: r.meldungId, status: "bestaetigt" });
     await admin.katalog.nummernVergeben({ schauId });
     const neu = (await admin.katalog.liste({ schauId })).find((e) => e.meldungId === r.meldungId)!;
-    // Tiere eines Züchters stehen im Farbenschlag zusammen: hinter allen 12 Tieren von Züchter 1 (nicht hinter dessen 1,0).
-    expect(neu.katalogNr).toBe(12);
+    // Im Farbenschlag erst alle 1,0, dann alle 0,1, darin nach Züchter: hinter den sechs 1,0 von Züchter 1 (1–6),
+    // vor dessen 0,1.
+    expect(neu.katalogNr).toBe(6);
     expect(neu.suffix).toBe("a");
   });
 
